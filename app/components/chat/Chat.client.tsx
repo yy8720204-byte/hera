@@ -50,11 +50,12 @@ export interface ChatProps {
   model: string | null;
   aiReady: boolean;
   initialPrompt?: string;
+  onInitialPromptConsumed?: () => void;
   storeMessageHistory: (messages: Message[]) => void | Promise<void>;
 }
 
 export const ChatImpl = memo(
-  ({ projectId, projectName, initialMessages, providerId, model, aiReady, initialPrompt, storeMessageHistory }: ChatProps) => {
+  ({ projectId, projectName, initialMessages, providerId, model, aiReady, initialPrompt, onInitialPromptConsumed, storeMessageHistory }: ChatProps) => {
     renderLogger.trace('Chat');
 
     useShortcuts();
@@ -226,6 +227,20 @@ export const ChatImpl = memo(
     useEffect(() => {
       chatStore.setKey('started', initialMessages.length > 0);
     }, []);
+
+    // When a visitor hits Enter in the landing page prompt box, immediately send that prompt
+    // as the first user message in the newly opened workspace (instead of only prefilling it).
+    const initialPromptSentRef = useRef(false);
+
+    useEffect(() => {
+      if (!initialPrompt || !aiReady || initialPromptSentRef.current || initialMessages.length > 0) {
+        return;
+      }
+
+      initialPromptSentRef.current = true;
+      onInitialPromptConsumed?.();
+      void append({ role: 'user', content: initialPrompt });
+    }, [initialPrompt, aiReady, initialMessages.length, append, onInitialPromptConsumed]);
 
     useEffect(() => {
       parseMessages(messages, isLoading);

@@ -1,5 +1,7 @@
 import type { MetaFunction } from '@remix-run/node';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { formatDateTime, type ProjectRecord } from '~/types/hera';
+import { AppShell } from '~/components/layout/AppShell';
 import { Link, useNavigate } from '@remix-run/react';
 import { toast } from 'react-toastify';
 import { apiJson, useAuthUser } from '~/lib/auth';
@@ -108,6 +110,17 @@ export default function Index() {
   const [showGetStarted, setShowGetStarted] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [recentProjects, setRecentProjects] = useState<ProjectRecord[]>([]);
+
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
+
+    apiJson<{ projects: ProjectRecord[] }>('/api/projects')
+      .then((data) => setRecentProjects(data.projects.slice(0, 4)))
+      .catch(() => undefined);
+  }, [user]);
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -172,9 +185,10 @@ export default function Index() {
     textareaRef.current?.focus();
   };
 
-  return (
+  const page = (
     <div className="min-h-screen w-full bg-[#0a0a0a] text-white relative overflow-x-hidden">
       {/* Header — Bolt-style wordmark, blue Get Started, hamburger */}
+      {!user && (
       <header className="relative z-20 flex items-center justify-between px-4 sm:px-6 h-16 max-w-[1400px] mx-auto">
         <Link to="/" className="flex items-center gap-2 no-underline text-white">
           <img src="/hera-mark.svg" alt="" className="w-8 h-9" />
@@ -210,6 +224,7 @@ export default function Index() {
           </button>
         </div>
       </header>
+      )}
 
       {/* Hero card — deep blue gradient + prompt box, matching bolt.new */}
       <main className="relative z-10 px-3 sm:px-5 pb-16">
@@ -323,6 +338,24 @@ export default function Index() {
           </div>
         </section>
 
+        {user && recentProjects.length > 0 && (
+          <section className="max-w-[1400px] mx-auto px-4 sm:px-8 pt-8">
+            <div className="text-sm font-medium text-white/70">Recently edited</div>
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {recentProjects.map((project) => (
+                <Link
+                  key={project.id}
+                  to={`/projects/${project.id}`}
+                  className="rounded-xl border border-[#262626] bg-[#141417] p-4 no-underline hover:border-[#0090ff]/60 transition-colors"
+                >
+                  <div className="text-sm font-medium text-white truncate">{project.name}</div>
+                  <div className="mt-1 text-xs text-white/40">{project.fileCount} files · {formatDateTime(project.updatedAt)}</div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Running ecosystem logos */}
         <div className="max-w-[1400px] mx-auto px-4 sm:px-8 pt-16">
           <p className="text-center text-xs uppercase tracking-[0.18em] text-white/35">Works alongside the tools you use</p>
@@ -341,13 +374,13 @@ export default function Index() {
                   </span>
                   <span className="text-lg sm:text-xl font-bold text-white/35 tracking-tight">aws</span>
                   <span className="flex items-center gap-2 text-lg sm:text-xl font-semibold text-white/35 tracking-tight">
-                    <span className="i-ph:opera-logo text-xl" /> Opera
+                    <span className="i-ph:globe-hemisphere-west text-xl" /> Opera
                   </span>
                   <span className="flex items-center gap-2 text-lg sm:text-xl font-semibold text-white/35 tracking-tight">
                     <span className="i-ph:sparkle text-xl" /> ChatGPT
                   </span>
                   <span className="flex items-center gap-2 text-lg sm:text-xl font-semibold text-white/35 tracking-tight">
-                    <span className="i-ph:firebase-logo text-xl" /> Firebase
+                    <span className="i-ph:flame text-xl" /> Firebase
                   </span>
                 </div>
               ))}
@@ -551,4 +584,10 @@ export default function Index() {
       )}
     </div>
   );
+
+  if (user) {
+    return <AppShell user={user} active="/" padded={false}>{page}</AppShell>;
+  }
+
+  return page;
 }

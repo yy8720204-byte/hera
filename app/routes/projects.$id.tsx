@@ -62,7 +62,7 @@ function buildInitialMessages(stored: StoredMessage[]): Message[] {
 
 function WorkspaceContent({ user }: { user: User }) {
   const { id } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const initialPrompt = searchParams.get('prompt') || undefined;
   const [project, setProject] = useState<ProjectRecord | null>(null);
   const [providers, setProviders] = useState<PublicProvider[]>([]);
@@ -75,6 +75,7 @@ function WorkspaceContent({ user }: { user: User }) {
   const [syncState, setSyncState] = useState<SyncState>('idle');
   const [fileCount, setFileCount] = useState(0);
   const [loadKey, setLoadKey] = useState(0);
+  const [mobilePane, setMobilePane] = useState<'chat' | 'code'>('chat');
 
   const showWorkbench = useStore(workbenchStore.showWorkbench);
   const chatState = useStore(chatStore);
@@ -422,6 +423,31 @@ function WorkspaceContent({ user }: { user: User }) {
               </Link>
             )}
 
+            {hasWorkspaceContent && showWorkbench && (
+              <div className="md:hidden inline-flex rounded-lg border border-hera-elements-borderColor p-0.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setMobilePane('chat')}
+                  className={classNames(
+                    'px-2.5 py-1 rounded-md text-xs border-0 cursor-pointer',
+                    mobilePane === 'chat' ? 'bg-hera-elements-item-backgroundAccent text-hera-elements-item-contentAccent' : 'bg-transparent text-hera-elements-textSecondary',
+                  )}
+                >
+                  Chat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobilePane('code')}
+                  className={classNames(
+                    'px-2.5 py-1 rounded-md text-xs border-0 cursor-pointer',
+                    mobilePane === 'code' ? 'bg-hera-elements-item-backgroundAccent text-hera-elements-item-contentAccent' : 'bg-transparent text-hera-elements-textSecondary',
+                  )}
+                >
+                  Code
+                </button>
+              </div>
+            )}
+
             {hasWorkspaceContent && (
               <button
                 type="button"
@@ -453,7 +479,9 @@ function WorkspaceContent({ user }: { user: User }) {
           <aside
             className={classNames(
               'h-full min-h-0 flex flex-col bg-hera-elements-background-depth-1 border-r border-hera-elements-borderColor',
-              showWorkbench && hasWorkspaceContent ? 'w-full md:w-[400px] xl:w-[450px] shrink-0 max-md:hidden' : 'flex-1',
+              showWorkbench && hasWorkspaceContent
+                ? classNames('w-full md:w-[400px] xl:w-[450px] shrink-0', mobilePane === 'code' ? 'max-md:hidden' : '')
+                : 'flex-1',
             )}
           >
             <div className="h-8 shrink-0 px-3 flex items-center gap-2 border-b border-hera-elements-borderColor bg-hera-elements-background-depth-1 text-[11px] text-hera-elements-textTertiary">
@@ -502,6 +530,13 @@ function WorkspaceContent({ user }: { user: User }) {
                 projectName={project.name}
                 initialMessages={initialMessages}
                 initialPrompt={initialPrompt}
+                onInitialPromptConsumed={() => {
+                  if (searchParams.has('prompt')) {
+                    const next = new URLSearchParams(searchParams);
+                    next.delete('prompt');
+                    setSearchParams(next, { replace: true });
+                  }
+                }}
                 providerId={effectiveProvider?.id || null}
                 model={effectiveModel || null}
                 aiReady={aiReady}
@@ -511,7 +546,7 @@ function WorkspaceContent({ user }: { user: User }) {
           </aside>
 
           {showWorkbench && hasWorkspaceContent && (
-            <section className="flex-1 min-w-0 min-h-0 h-full">
+            <section className={classNames('flex-1 min-w-0 min-h-0 h-full', mobilePane === 'chat' ? 'max-md:hidden' : '')}>
               <Workbench chatStarted={hasWorkspaceContent} />
             </section>
           )}

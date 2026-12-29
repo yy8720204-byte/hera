@@ -518,15 +518,18 @@ async function* streamGoogle(
 ): AsyncGenerator<ProviderStreamEvent> {
   const apiKey = requireKey(creds);
   const modelId = model.replace(/^models\//, '');
-  const response = await safeFetch(
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+  const contents = () => turns.map((turn) => ({ role: turn.role === 'assistant' ? 'model' : 'user', parts: [{ text: turn.content }] }));
+
+  let response = await safeFetch(
     creds,
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`,
+    url,
     {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         systemInstruction: system ? { parts: [{ text: system }] } : undefined,
-        contents: turns.map((turn) => ({ role: turn.role === 'assistant' ? 'model' : 'user', parts: [{ text: turn.content }] })),
+        contents: contents(),
         generationConfig: { maxOutputTokens: maxTokens },
       }),
       signal,
@@ -534,7 +537,35 @@ async function* streamGoogle(
   );
 
   if (!response.ok) {
-    throw friendlyHttpError(creds, response.status, await response.text().catch(() => ''));
+    const detail = await response.text().catch(() => '');
+
+    // Some Gemini preview models reject systemInstruction / developer instructions.
+    // Retry once with the instructions folded into the first user turn.
+    if (response.status === 400 && /developer instruction|system_?instruction/i.test(detail) && system) {
+      const fallbackTurns = turns.map((turn, index) =>
+        index === 0 && turn.role === 'user' ? { ...turn, content: `${system}\n\n${turn.content}` } : turn,
+      );
+
+      response = await safeFetch(
+        creds,
+        url,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            contents: fallbackTurns.map((turn) => ({ role: turn.role === 'assistant' ? 'model' : 'user', parts: [{ text: turn.content }] })),
+            generationConfig: { maxOutputTokens: maxTokens },
+          }),
+          signal,
+        },
+      );
+
+      if (!response.ok) {
+        throw friendlyHttpError(creds, response.status, await response.text().catch(() => ''));
+      }
+    } else {
+      throw friendlyHttpError(creds, response.status, detail);
+    }
   }
 
   let finishReason: 'stop' | 'length' = 'stop';
