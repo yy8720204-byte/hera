@@ -158,7 +158,17 @@ function WorkspaceContent({ user }: { user: User }) {
         }, 2500);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Could not load the project.');
+          const message = err instanceof Error ? err.message : 'Could not load the project.';
+          const isIsolationError = /SharedArrayBuffer|crossOriginIsolated|postMessage.*Worker/i.test(message);
+          const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+          setError(
+            isIsolationError
+              ? isMobile || !window.crossOriginIsolated
+                ? 'WebContainers require a desktop Chromium browser with cross-origin isolation (COOP/COEP). Mobile browsers and hosts without these headers cannot run the sandbox. Open Hera in Chrome or Edge on a desktop computer.'
+                : `WebContainer sandbox failed to start: ${message}`
+              : message,
+          );
           setLoading(false);
         }
       }

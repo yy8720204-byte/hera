@@ -111,9 +111,13 @@ function toProject(id: string, data: FirebaseFirestore.DocumentData): ProjectRec
 }
 
 export async function listProjects(uid: string): Promise<ProjectRecord[]> {
-  const snap = await db().collection('projects').where('ownerUid', '==', uid).orderBy('updatedAt', 'desc').limit(200).get();
+  // Filter only on ownerUid and sort in memory: a Firestore `where` + `orderBy` needs a
+  // composite index that a fresh self-hosted Firebase project may not have deployed yet.
+  const snap = await db().collection('projects').where('ownerUid', '==', uid).limit(200).get();
 
-  return snap.docs.map((doc) => toProject(doc.id, doc.data()));
+  return snap.docs
+    .map((doc) => toProject(doc.id, doc.data()))
+    .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
 }
 
 export async function createProject(uid: string, input: { name?: unknown; description?: unknown }): Promise<ProjectRecord> {
@@ -603,9 +607,12 @@ export async function addUsageLog(
 }
 
 export async function listUsageLogs(uid: string, limit = 100): Promise<UsageRecord[]> {
-  const snap = await db().collection('usageLogs').where('uid', '==', uid).orderBy('createdAt', 'desc').limit(Math.min(limit, 200)).get();
+  // Same reason as listProjects: avoid a composite-index requirement on fresh projects.
+  const snap = await db().collection('usageLogs').where('uid', '==', uid).limit(Math.min(limit, 200)).get();
 
-  return snap.docs.map((doc) => {
+  return snap.docs
+    .sort((a, b) => String(b.data().createdAt || '').localeCompare(String(a.data().createdAt || '')))
+    .map((doc) => {
     const data = doc.data();
 
     return {
