@@ -78,7 +78,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
       // Provision the Firestore profile through the authenticated API. Non-fatal if it fails here.
       await apiJson('/api/me').catch(() => undefined);
 
-      navigate(redirectTo, { replace: true });
+      // Do not navigate here: the auth state has not emitted the new user yet,
+      // so navigating immediately leaves the app without a valid ID token
+      // (causing "session expired" style 401s right after signup/login).
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {
