@@ -39,8 +39,14 @@ export function ContinueWithGoogleButton({ label = 'Continue with Google' }: { l
 
       if (code === 'auth/popup-closed-by-user') {
         // user cancelled — no error needed
-      } else if (code === 'auth/operation-not-allowed' || code === 'auth/unauthorized-domain') {
-        setError('Google sign-in is not enabled for this domain. Enable it in Firebase Console → Authentication → Sign-in method.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setError(
+          'This domain is not authorized. In Firebase Console → Authentication → Settings → Authorized domains, add 127.0.0.1 (and localhost), then reload.',
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        setError(
+          'Google sign-in is not enabled. In Firebase Console → Authentication → Sign-in method, enable Google, choose a support email and save, then reload.',
+        );
       } else if (code === 'auth/popup-blocked') {
         setError('Popup blocked by the browser. Allow popups for this site and try again.');
       } else {
