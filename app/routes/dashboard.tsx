@@ -43,6 +43,35 @@ function DashboardContent({ user }: { user: User }) {
     load();
   }, [load]);
 
+  // If the visitor submitted a prompt from the landing page before signing in,
+  // create their first project with it as soon as they reach the dashboard.
+  useEffect(() => {
+    let pending: string | null = null;
+
+    try {
+      pending = sessionStorage.getItem('hera_pending_prompt');
+      if (pending) {
+        sessionStorage.removeItem('hera_pending_prompt');
+      }
+    } catch {
+      return;
+    }
+
+    if (!pending?.trim()) {
+      return;
+    }
+
+    const clean = pending.trim();
+    const name = clean.length > 44 ? `${clean.slice(0, 44).trimEnd()}…` : clean;
+
+    apiJson<{ project: { id: string } }>('/api/projects', {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    })
+      .then(({ project }) => navigate(`/projects/${project.id}?prompt=${encodeURIComponent(clean)}`))
+      .catch((error) => toast.error(error instanceof Error ? error.message : 'Could not create your project.'));
+  }, [navigate]);
+
   const handleCreate = async (event: FormEvent) => {
     event.preventDefault();
     setCreating(true);

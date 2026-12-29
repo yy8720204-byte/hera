@@ -1,6 +1,8 @@
 import type { MetaFunction } from '@remix-run/node';
-import { Link } from '@remix-run/react';
-import { useAuthUser } from '~/lib/auth';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { Link, useNavigate } from '@remix-run/react';
+import { toast } from 'react-toastify';
+import { apiJson, useAuthUser } from '~/lib/auth';
 
 export const meta: MetaFunction = () => {
   return [
@@ -12,6 +14,31 @@ export const meta: MetaFunction = () => {
     },
   ];
 };
+
+const PENDING_PROMPT_KEY = 'hera_pending_prompt';
+
+const TEMPLATES = [
+  {
+    label: 'Website',
+    icon: 'i-ph:globe',
+    prompt: 'Build a responsive marketing website with a hero section, features and a contact form',
+  },
+  {
+    label: 'App',
+    icon: 'i-ph:squares-four',
+    prompt: 'Build a full-stack web app with a dashboard, forms and persistent data',
+  },
+  {
+    label: 'Prototype',
+    icon: 'i-ph:flask',
+    prompt: 'Build an interactive prototype of my product idea with realistic sample data',
+  },
+  {
+    label: 'Slides',
+    icon: 'i-ph:presentation-chart',
+    prompt: 'Build a web-based slide presentation with keyboard navigation and clean typography',
+  },
+];
 
 const FEATURES = [
   {
@@ -46,181 +73,272 @@ const FEATURES = [
   },
 ];
 
-const STEPS = [
-  { step: '01', title: 'Add a provider key', body: 'Paste an API key from your preferred AI provider. Hera validates it against the provider before saving.' },
-  { step: '02', title: 'Describe your app', body: 'Type what you want to build. Hera plans the files, then creates and runs them step by step.' },
-  { step: '03', title: 'Review, run, iterate', body: 'Watch the live preview, inspect the code and terminal, and ask Hera for changes.' },
-];
-
 const PROVIDERS = ['OpenAI', 'Anthropic', 'Google Gemini', 'Groq', 'OpenRouter', 'Ollama'];
 
+const MENU_GROUPS = [
+  {
+    title: 'Build',
+    links: [
+      { label: 'Dashboard', to: '/dashboard' },
+      { label: 'AI providers', to: '/providers' },
+      { label: 'Usage & activity', to: '/usage' },
+    ],
+  },
+  {
+    title: 'Account',
+    links: [
+      { label: 'Account settings', to: '/account' },
+      { label: 'Sign in', to: '/login' },
+    ],
+  },
+];
+
+function projectNameFromPrompt(prompt: string): string {
+  const clean = prompt.replace(/\s+/g, ' ').trim();
+
+  return clean.length > 44 ? `${clean.slice(0, 44).trimEnd()}…` : clean || 'Untitled project';
+}
+
 export default function Index() {
+  const navigate = useNavigate();
   const { user } = useAuthUser();
+  const [prompt, setPrompt] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [showGetStarted, setShowGetStarted] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowGetStarted(false);
+        setShowMenu(false);
+      }
+    };
+
+    window.addEventListener('keydown', onKey);
+
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const startWithPrompt = async (value: string) => {
+    const trimmed = value.trim();
+
+    if (!trimmed || submitting) {
+      return;
+    }
+
+    if (!user) {
+      try {
+        sessionStorage.setItem(PENDING_PROMPT_KEY, trimmed);
+      } catch {
+        // storage unavailable
+      }
+      navigate('/signup', { state: { from: '/dashboard' } });
+
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      const { project } = await apiJson<{ project: { id: string } }>('/api/projects', {
+        method: 'POST',
+        body: JSON.stringify({ name: projectNameFromPrompt(trimmed) }),
+      });
+      navigate(`/projects/${project.id}?prompt=${encodeURIComponent(trimmed)}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not create the project.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    void startWithPrompt(prompt);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      void startWithPrompt(prompt);
+    }
+  };
+
+  const handleTemplate = (template: string) => {
+    setPrompt(template);
+    textareaRef.current?.focus();
+  };
 
   return (
-    <div className="min-h-screen w-full bg-hera-elements-background-depth-1 text-hera-elements-textPrimary relative overflow-x-hidden">
-      {/* background glow */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(60%_60%_at_50%_0%,rgba(139,92,246,0.28),transparent_70%)]" />
-
-      <header className="relative z-10 max-w-6xl mx-auto flex items-center justify-between px-6 h-16">
-        <Link to="/" className="flex items-center gap-2 no-underline text-hera-elements-textPrimary">
-          <img src="/hera-logo.svg" alt="Hera AI" className="w-8 h-8" />
-          <span className="text-lg font-semibold tracking-[0.18em] leading-none">
-            HERA<span className="ml-1.5 text-[10px] font-medium tracking-[0.2em] text-hera-elements-textTertiary">AI</span>
-          </span>
+    <div className="min-h-screen w-full bg-[#0a0a0a] text-white relative overflow-x-hidden">
+      {/* Header — Bolt-style wordmark, blue Get Started, hamburger */}
+      <header className="relative z-20 flex items-center justify-between px-4 sm:px-6 h-16 max-w-[1400px] mx-auto">
+        <Link to="/" className="flex items-baseline gap-1 no-underline text-white">
+          <span className="text-3xl font-black italic tracking-tight leading-none">HERA</span>
+          <span className="text-sm font-bold italic tracking-tight text-white/80">AI</span>
         </Link>
-        <nav className="flex items-center gap-2 sm:gap-3">
+
+        <div className="flex items-center gap-2 sm:gap-3">
           {user ? (
             <Link
               to="/dashboard"
-              className="px-4 py-2 rounded-lg text-sm font-medium no-underline bg-hera-elements-button-primary-background text-hera-elements-button-primary-text hover:bg-hera-elements-button-primary-backgroundHover"
+              className="px-4 sm:px-5 py-2.5 rounded-lg bg-[#0090ff] hover:bg-[#1ca0ff] text-white text-sm font-medium no-underline transition-colors"
             >
-              Open dashboard
+              Dashboard
             </Link>
           ) : (
-            <>
-              <Link
-                to="/login"
-                className="px-4 py-2 rounded-lg text-sm no-underline text-hera-elements-textSecondary hover:text-hera-elements-textPrimary"
-              >
-                Sign in
-              </Link>
-              <Link
-                to="/signup"
-                className="px-4 py-2 rounded-lg text-sm font-medium no-underline bg-hera-elements-button-primary-background text-hera-elements-button-primary-text hover:bg-hera-elements-button-primary-backgroundHover"
-              >
-                Get started
-              </Link>
-            </>
+            <button
+              type="button"
+              onClick={() => setShowGetStarted(true)}
+              className="px-4 sm:px-5 py-2.5 rounded-lg bg-[#0090ff] hover:bg-[#1ca0ff] text-white text-sm font-medium border-0 cursor-pointer transition-colors"
+            >
+              Get Started
+            </button>
           )}
-        </nav>
+          <button
+            type="button"
+            aria-label="Open menu"
+            onClick={() => setShowMenu(true)}
+            className="w-10 h-10 flex flex-col items-center justify-center gap-1.5 bg-transparent border-0 cursor-pointer rounded-lg hover:bg-white/5"
+          >
+            <span className="w-6 h-0.5 bg-white rounded" />
+            <span className="w-6 h-0.5 bg-white rounded" />
+            <span className="w-6 h-0.5 bg-white rounded" />
+          </button>
+        </div>
       </header>
 
-      <main className="relative z-10">
-        <section className="max-w-5xl mx-auto px-6 pt-16 pb-20 text-center">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-hera-elements-borderColor bg-hera-elements-background-depth-2 text-xs text-hera-elements-textSecondary">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
-            Self-hosted · Bring your own key · MIT licensed core
-          </span>
-          <h1 className="mt-6 text-4xl sm:text-6xl font-bold tracking-tight leading-[1.08]">
-            Describe an app.
-            <br />
-            <span className="bg-gradient-to-r from-violet-400 via-indigo-400 to-cyan-300 bg-clip-text text-transparent">
-              Hera builds it for real.
-            </span>
-          </h1>
-          <p className="mt-6 max-w-2xl mx-auto text-base sm:text-lg text-hera-elements-textSecondary leading-relaxed">
-            Hera AI is an open, self-hosted AI app builder. Use your own AI provider keys, watch Hera write and run a real project in your
-            browser, preview it live, and export the code whenever you want.
-          </p>
-          <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link
-              to={user ? '/dashboard' : '/signup'}
-              className="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-semibold no-underline bg-hera-elements-button-primary-background text-hera-elements-button-primary-text hover:bg-hera-elements-button-primary-backgroundHover transition-colors"
-            >
-              {user ? 'Go to your projects' : 'Start building free'}
-            </Link>
-            <a
-              href="#how-it-works"
-              className="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-medium no-underline border border-hera-elements-borderColor bg-hera-elements-background-depth-2 text-hera-elements-textPrimary hover:border-hera-elements-borderColorActive transition-colors"
-            >
-              See how it works
-            </a>
-          </div>
-          <p className="mt-4 text-xs text-hera-elements-textTertiary">
-            You pay AI providers directly for usage. Hera never resells tokens or hides provider costs.
-          </p>
+      {/* Hero card — deep blue gradient + prompt box, matching bolt.new */}
+      <main className="relative z-10 px-3 sm:px-5 pb-16">
+        <section
+          className="max-w-[1400px] mx-auto rounded-2xl border border-[#1f1f1f] px-4 sm:px-8 pt-12 sm:pt-20 pb-14 overflow-hidden relative"
+          style={{
+            background:
+              'radial-gradient(100% 70% at 50% 0%, #0030c8 0%, #001a73 35%, #000a2e 62%, #0a0a0a 100%)',
+          }}
+        >
+          <div className="max-w-3xl mx-auto text-center">
+            <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.08] text-white">
+              What will you build today?
+            </h1>
+            <p className="mt-4 sm:mt-5 text-lg sm:text-2xl text-white/80 leading-snug">
+              Create stunning apps &amp; websites by chatting with AI.
+            </p>
 
-          <div className="mt-14 rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-2 shadow-2xl">
-            <div className="rounded-xl bg-hera-elements-background-depth-3 overflow-hidden">
-              <div className="flex items-center gap-1.5 px-4 h-10 border-b border-hera-elements-borderColor">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-400/80" />
-                <span className="w-2.5 h-2.5 rounded-full bg-yellow-400/80" />
-                <span className="w-2.5 h-2.5 rounded-full bg-green-400/80" />
-                <span className="ml-3 text-xs text-hera-elements-textTertiary">hera — workspace</span>
+            {/* Prompt composer */}
+            <form
+              onSubmit={handleSubmit}
+              className="mt-10 sm:mt-12 text-left rounded-[24px] border border-[#2c2c2e] bg-[#18181b] p-4 sm:p-5 shadow-[0_20px_60px_rgba(0,0,0,0.45)]"
+            >
+              <textarea
+                ref={textareaRef}
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
+                onKeyDown={handleKeyDown}
+                rows={3}
+                placeholder="Let's build a prototype..."
+                className="w-full bg-transparent border-0 outline-none resize-none text-lg sm:text-xl text-white placeholder:text-[#8e8e93] px-1"
+              />
+              <div className="flex items-center gap-3 mt-2">
+                <button
+                  type="button"
+                  aria-label="Add attachment"
+                  title="Describe what you want to build in the box above"
+                  onClick={() => textareaRef.current?.focus()}
+                  className="w-10 h-10 rounded-full border border-[#3a3a3c] bg-transparent text-white/80 hover:text-white hover:border-white/40 flex items-center justify-center text-xl cursor-pointer"
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  aria-label="Enhance prompt"
+                  title="Describe your idea to get started"
+                  onClick={() => handleTemplate(TEMPLATES[0].prompt)}
+                  className="w-10 h-10 rounded-full bg-transparent border-0 text-white/70 hover:text-white flex items-center justify-center text-xl cursor-pointer"
+                >
+                  <span className="i-ph:lightbulb text-xl" />
+                </button>
+                <div className="flex-1" />
+                <button
+                  type="button"
+                  aria-label="Voice input is not available in this build"
+                  title="Voice input is not available in this build"
+                  onClick={() => toast.info('Voice input is not available in this build. Type your idea instead.')}
+                  className="w-10 h-10 rounded-full bg-transparent border-0 text-white/60 cursor-pointer flex items-center justify-center text-lg"
+                >
+                  <span className="i-ph:microphone text-lg" />
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting || !prompt.trim()}
+                  aria-label="Send prompt"
+                  className="h-10 px-5 rounded-xl bg-[#1488fc] hover:bg-[#2c9bff] disabled:opacity-50 text-white border-0 cursor-pointer flex items-center justify-center transition-colors"
+                >
+                  <span className="i-ph:arrow-right text-lg" />
+                </button>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 text-left">
-                <div className="p-5 border-b md:border-b-0 md:border-r border-hera-elements-borderColor">
-                  <div className="text-xs text-hera-elements-textTertiary mb-2">You</div>
-                  <div className="text-sm bg-hera-elements-messages-background rounded-lg p-3">
-                    Build a recipe manager with search, tags, favorites and a grocery list.
-                  </div>
-                  <div className="mt-4 text-xs text-hera-elements-textTertiary mb-2">Hera</div>
-                  <div className="text-sm space-y-2 text-hera-elements-textSecondary">
-                    <p>Planning the data model and components…</p>
-                    <ul className="space-y-1.5 font-mono text-xs">
-                      <li>
-                        <span className="text-hera-elements-icon-success">✓</span> created index.html
-                      </li>
-                      <li>
-                        <span className="text-hera-elements-icon-success">✓</span> created src/App.tsx
-                      </li>
-                      <li>
-                        <span className="text-hera-elements-icon-success">✓</span> ran npm install
-                      </li>
-                      <li>
-                        <span className="text-hera-elements-icon-success">✓</span> ran npm run dev
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-                <div className="p-5 flex flex-col">
-                  <div className="text-xs text-hera-elements-textTertiary mb-2">Live preview</div>
-                  <div className="flex-1 rounded-lg border border-hera-elements-borderColor bg-hera-elements-background-depth-1 p-4 min-h-[190px]">
-                    <div className="h-2.5 w-24 rounded bg-hera-elements-borderColor mb-4" />
-                    <div className="grid grid-cols-3 gap-2">
-                      {[1, 2, 3, 4, 5, 6].map((n) => (
-                        <div key={n} className="rounded-md border border-hera-elements-borderColor p-2 space-y-2">
-                          <div className="h-10 rounded bg-gradient-to-br from-violet-500/30 to-cyan-400/20" />
-                          <div className="h-1.5 w-3/4 rounded bg-hera-elements-borderColor" />
-                          <div className="h-1.5 w-1/2 rounded bg-hera-elements-borderColor" />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
+            </form>
+
+            {/* Quick-start templates */}
+            <div className="mt-8 grid grid-cols-4 gap-2 sm:gap-3 max-w-xl mx-auto">
+              {TEMPLATES.map((template) => (
+                <button
+                  key={template.label}
+                  type="button"
+                  onClick={() => handleTemplate(template.prompt)}
+                  className="flex flex-col items-center gap-2 bg-transparent border-0 cursor-pointer group"
+                >
+                  <span className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl border border-[#33333a] bg-[#111114]/80 group-hover:border-[#1488fc] group-hover:bg-[#151a28] flex items-center justify-center transition-colors">
+                    <span className={`${template.icon} text-xl sm:text-2xl text-white/85`} />
+                  </span>
+                  <span className="text-xs sm:text-sm text-white/75 group-hover:text-white">{template.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <p className="mt-10 text-base text-white/50">or start from</p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  handleTemplate('Build a clean landing page inspired by a Figma design, with responsive sections')
+                }
+                className="px-4 py-2 rounded-full border border-[#33333a] bg-transparent text-white/80 hover:text-white hover:border-white/40 text-sm cursor-pointer flex items-center gap-2"
+              >
+                <span className="i-ph:figma-logo" /> Figma
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleTemplate('Build a team dashboard template with projects, tasks, members and activity')
+                }
+                className="px-4 py-2 rounded-full border border-[#33333a] bg-transparent text-white/80 hover:text-white hover:border-white/40 text-sm cursor-pointer flex items-center gap-2"
+              >
+                <span className="i-ph:layout" /> Team template
+              </button>
             </div>
           </div>
         </section>
 
-        <section className="max-w-6xl mx-auto px-6 py-16 border-t border-hera-elements-borderColor">
-          <div className="text-center mb-12">
-            <h2 className="text-2xl sm:text-3xl font-bold">Everything you need to ship an app</h2>
-            <p className="mt-2 text-sm text-hera-elements-textSecondary">No toy demos. Hera runs your project like a developer would.</p>
+        {/* BYOK notice */}
+        <section className="max-w-[1400px] mx-auto px-4 sm:px-8 pt-14 text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#262626] bg-[#121212] text-xs sm:text-sm text-white/70">
+            <span className="w-2 h-2 rounded-full bg-green-400" />
+            Self-hosted · Bring your own key · MIT licensed core
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {FEATURES.map((feature) => (
-              <div
-                key={feature.title}
-                className="rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-6 hover:border-hera-elements-borderColorActive transition-colors"
-              >
-                <div className={`${feature.icon} text-2xl text-hera-elements-item-contentAccent mb-3`} />
-                <h3 className="font-semibold text-base">{feature.title}</h3>
-                <p className="mt-2 text-sm text-hera-elements-textSecondary leading-relaxed">{feature.body}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section id="how-it-works" className="max-w-6xl mx-auto px-6 py-16 border-t border-hera-elements-borderColor">
-          <div className="text-center mb-12">
-            <h2 className="text-2xl sm:text-3xl font-bold">How it works</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {STEPS.map((step) => (
-              <div key={step.step} className="rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-6">
-                <div className="text-xs font-mono text-hera-elements-item-contentAccent">{step.step}</div>
-                <h3 className="mt-2 font-semibold text-lg">{step.title}</h3>
-                <p className="mt-2 text-sm text-hera-elements-textSecondary leading-relaxed">{step.body}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-8 flex flex-wrap justify-center gap-2">
+          <h2 className="mt-8 text-3xl sm:text-5xl font-bold tracking-tight text-white">
+            Empowering product builders with your own AI keys
+          </h2>
+          <p className="mt-4 max-w-2xl mx-auto text-sm sm:text-lg text-white/60 leading-relaxed">
+            You pay AI providers directly for usage. Hera never resells tokens or hides provider costs.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
             {PROVIDERS.map((provider) => (
               <span
                 key={provider}
-                className="px-3 py-1.5 rounded-full border border-hera-elements-borderColor bg-hera-elements-background-depth-2 text-xs text-hera-elements-textSecondary"
+                className="px-3 py-1.5 rounded-full border border-[#262626] bg-[#121212] text-xs text-white/70"
               >
                 {provider}
               </span>
@@ -228,28 +346,144 @@ export default function Index() {
           </div>
         </section>
 
-        <section className="max-w-4xl mx-auto px-6 py-20 text-center">
-          <h2 className="text-2xl sm:text-4xl font-bold">Your keys. Your data. Your builder.</h2>
-          <p className="mt-4 text-sm sm:text-base text-hera-elements-textSecondary max-w-xl mx-auto">
+        {/* Features */}
+        <section className="max-w-6xl mx-auto px-6 py-16">
+          <div className="text-center mb-10">
+            <h2 className="text-2xl sm:text-3xl font-bold text-white">Everything you need to ship an app</h2>
+            <p className="mt-2 text-sm text-white/60">No toy demos. Hera runs your project like a developer would.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {FEATURES.map((feature) => (
+              <div key={feature.title} className="rounded-2xl border border-[#262626] bg-[#121212] p-6">
+                <div className={`${feature.icon} text-2xl text-[#38bdf8] mb-3`} />
+                <h3 className="font-semibold text-base text-white">{feature.title}</h3>
+                <p className="mt-2 text-sm text-white/60 leading-relaxed">{feature.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Footer CTA */}
+        <section className="max-w-4xl mx-auto px-6 py-14 text-center">
+          <h2 className="text-2xl sm:text-4xl font-bold text-white">Your keys. Your data. Your builder.</h2>
+          <p className="mt-4 text-sm sm:text-base text-white/60">
             Create an account and build your first Hera project in under a minute.
           </p>
-          <Link
-            to={user ? '/dashboard' : '/signup'}
-            className="inline-block mt-8 px-7 py-3 rounded-xl text-sm font-semibold no-underline bg-hera-elements-button-primary-background text-hera-elements-button-primary-text hover:bg-hera-elements-button-primary-backgroundHover"
+          <button
+            type="button"
+            onClick={() => (user ? navigate('/dashboard') : setShowGetStarted(true))}
+            className="mt-8 px-7 py-3 rounded-xl bg-[#0090ff] hover:bg-[#1ca0ff] text-white text-sm font-semibold border-0 cursor-pointer"
           >
-            {user ? 'Open dashboard' : 'Create your account'}
-          </Link>
+            {user ? 'Open dashboard' : 'Get Started'}
+          </button>
         </section>
       </main>
 
-      <footer className="relative z-10 border-t border-hera-elements-borderColor">
-        <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-hera-elements-textTertiary">
+      <footer className="relative z-10 border-t border-[#1f1f1f]">
+        <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/40">
           <span>© {new Date().getFullYear()} Launchpad Labs Inc. Hera AI.</span>
-          <span>
-            Built on the MIT-licensed Bolt.new core by StackBlitz. See NOTICE for attribution.
-          </span>
+          <span>Built on the MIT-licensed Bolt.new core by StackBlitz. See NOTICE for attribution.</span>
         </div>
       </footer>
+
+      {/* Get Started modal (Bolt-style) */}
+      {showGetStarted && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setShowGetStarted(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-2xl border border-[#2a2a2a] bg-[#141414] p-8 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setShowGetStarted(false)}
+              className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-transparent border-0 text-white/70 hover:text-white text-2xl cursor-pointer"
+            >
+              ×
+            </button>
+            <div className="text-center text-4xl font-black italic tracking-tight text-white">HERA</div>
+            <p className="mt-8 text-center text-base text-white/80 leading-relaxed">
+              Create a new account using email and password to start building with your own AI keys.
+            </p>
+            <div className="mt-7 space-y-3">
+              <Link
+                to="/signup"
+                className="w-full py-3 rounded-xl border border-[#383838] bg-[#1b1b1b] hover:border-white/40 text-white text-sm font-medium no-underline flex items-center justify-center gap-2"
+              >
+                <span className="i-ph:envelope text-lg" /> Sign up with email and password
+              </Link>
+              <Link
+                to="/login"
+                className="w-full py-3 rounded-xl bg-[#0090ff] hover:bg-[#1ca0ff] text-white text-sm font-medium no-underline flex items-center justify-center"
+              >
+                Sign in
+              </Link>
+            </div>
+            <p className="mt-6 text-center text-xs text-white/40">
+              You pay AI providers directly. Hera never resells tokens.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Hamburger menu drawer */}
+      {showMenu && (
+        <div className="fixed inset-0 z-50 bg-black/80" onClick={() => setShowMenu(false)}>
+          <div
+            className="absolute inset-y-0 right-0 w-full max-w-sm bg-[#0d0d10] border-l border-[#222] p-6 flex flex-col justify-between"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div>
+              <div className="flex items-center justify-between mb-10">
+                <span className="text-2xl font-black italic tracking-tight text-white">HERA AI</span>
+                <button
+                  type="button"
+                  aria-label="Close menu"
+                  onClick={() => setShowMenu(false)}
+                  className="w-9 h-9 rounded-lg bg-transparent border-0 text-white text-2xl cursor-pointer"
+                >
+                  ×
+                </button>
+              </div>
+              {MENU_GROUPS.map((group) => (
+                <div key={group.title} className="mb-8">
+                  <div className="text-xs uppercase tracking-widest text-white/40 mb-3">{group.title}</div>
+                  <div className="space-y-1">
+                    {group.links.map((link) => (
+                      <Link
+                        key={link.to}
+                        to={link.to}
+                        onClick={() => setShowMenu(false)}
+                        className="block py-2.5 text-lg text-white/90 hover:text-white no-underline"
+                      >
+                        {link.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="pt-5 border-t border-[#222] flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMenu(false);
+                  setShowGetStarted(true);
+                }}
+                className="px-5 py-2.5 rounded-lg bg-[#0090ff] hover:bg-[#1ca0ff] text-white text-sm font-medium border-0 cursor-pointer"
+              >
+                Get Started
+              </button>
+              <Link to="/login" onClick={() => setShowMenu(false)} className="text-sm text-white/70 no-underline">
+                Sign in
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

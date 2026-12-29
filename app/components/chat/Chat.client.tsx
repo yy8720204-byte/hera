@@ -49,11 +49,12 @@ export interface ChatProps {
   providerId: string | null;
   model: string | null;
   aiReady: boolean;
+  initialPrompt?: string;
   storeMessageHistory: (messages: Message[]) => void | Promise<void>;
 }
 
 export const ChatImpl = memo(
-  ({ projectId, projectName, initialMessages, providerId, model, aiReady, storeMessageHistory }: ChatProps) => {
+  ({ projectId, projectName, initialMessages, providerId, model, aiReady, initialPrompt, storeMessageHistory }: ChatProps) => {
     renderLogger.trace('Chat');
 
     useShortcuts();
@@ -150,6 +151,7 @@ export const ChatImpl = memo(
       headers: chatHeadersRef.current,
       body: chatBodyRef.current,
       initialMessages,
+      initialInput: initialPrompt,
       onError: (error) => {
         const message = errorMessageFromUnknown(error);
         logger.error('Request failed\n\n', error);

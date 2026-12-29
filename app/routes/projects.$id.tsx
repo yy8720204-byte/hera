@@ -3,7 +3,7 @@ import { useStore } from '@nanostores/react';
 import type { Message } from 'ai';
 import type { User } from 'firebase/auth';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from '@remix-run/react';
+import { Link, useParams, useSearchParams } from '@remix-run/react';
 import { toast } from 'react-toastify';
 import { ChatImpl } from '~/components/chat/Chat.client';
 import { AppShell, RequireAuth } from '~/components/layout/AppShell';
@@ -62,6 +62,8 @@ function buildInitialMessages(stored: StoredMessage[]): Message[] {
 
 function WorkspaceContent({ user }: { user: User }) {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const initialPrompt = searchParams.get('prompt') || undefined;
   const [project, setProject] = useState<ProjectRecord | null>(null);
   const [providers, setProviders] = useState<PublicProvider[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -489,6 +491,7 @@ function WorkspaceContent({ user }: { user: User }) {
                 projectId={project.id}
                 projectName={project.name}
                 initialMessages={initialMessages}
+                initialPrompt={initialPrompt}
                 providerId={effectiveProvider?.id || null}
                 model={effectiveModel || null}
                 aiReady={aiReady}
