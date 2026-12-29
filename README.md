@@ -145,6 +145,19 @@ automatic agent feedback loop, and calls to real provider accounts (OpenAI, Anth
 Groq, OpenRouter, hosted Ollama) — those were exercised through the mock provider only. Use
 `pnpm dev` with real Firebase and provider credentials to verify them.
 
+## Launch checklist
+
+The app is ready for a real Firebase project. Remaining items before the Jan 1, 2027 launch:
+
+1. Create a real Firebase project and add the web app config to `.env` (`VITE_FIREBASE_*`).
+2. Provide server credentials: either `FIREBASE_SERVICE_ACCOUNT_JSON` or `FIREBASE_SERVICE_ACCOUNT` with `GOOGLE_APPLICATION_CREDENTIALS`, plus `HERA_ENCRYPTION_KEY`.
+3. Configure an admin email in `HERA_ADMIN_EMAILS` (or set a user's role to `admin`).
+4. Run `pnpm build`, then start the server: `pnpm start` (or `PORT=... node_modules/.bin/remix-serve ./build/server/index.js`).
+5. Verify in a real browser: signup/login, workspace, WebContainer boot, preview, terminal, client-side streaming and the automatic agent feedback loop.
+6. Verify chat/enhancer against real providers (OpenAI, Anthropic, Gemini, Groq, OpenRouter, hosted Ollama).
+
+The repository is pushed to `https://github.com/yy8720204-byte/hera`.
+
 ## License
 
 MIT. Original Bolt.new code Copyright (c) 2024 StackBlitz, Inc. See [LICENSE](./LICENSE) and [NOTICE](./NOTICE).
