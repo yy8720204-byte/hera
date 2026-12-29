@@ -123,66 +123,60 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const isSignup = mode === 'signup';
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-hera-elements-background-depth-1 text-hera-elements-textPrimary relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(55%_60%_at_50%_0%,rgba(139,92,246,0.24),transparent_70%)]" />
-      <header className="relative z-10 max-w-6xl w-full mx-auto flex items-center justify-between px-6 h-16">
-        <Link to="/" className="flex items-center gap-2 no-underline text-hera-elements-textPrimary">
-          <img src="/hera-logo.svg" alt="Hera AI" className="w-8 h-8" />
-          <span className="text-lg font-semibold tracking-[0.18em] leading-none">
-            HERA<span className="ml-1.5 text-[10px] font-medium tracking-[0.2em] text-hera-elements-textTertiary">AI</span>
-          </span>
+    <div className="min-h-screen w-full flex flex-col bg-[#0a0a0a] text-white">
+      <header className="relative z-10 max-w-[1400px] w-full mx-auto flex items-center justify-between px-4 sm:px-6 h-16">
+        <Link to="/" className="flex items-baseline gap-1 no-underline text-white">
+          <span className="text-3xl font-black italic tracking-tight leading-none">HERA</span>
+          <span className="text-sm font-bold italic tracking-tight text-white/80">AI</span>
         </Link>
-        <Link to="/" className="text-sm text-hera-elements-textSecondary hover:text-hera-elements-textPrimary no-underline">
-          ← Back to home
+        <Link
+          to={isSignup ? '/login' : '/signup'}
+          className="text-sm text-white/70 hover:text-white no-underline"
+        >
+          {isSignup ? 'Sign in' : 'Get Started'}
         </Link>
       </header>
-      <main className="relative z-10 flex-1 flex items-center justify-center px-6 py-10">
-        <div className="w-full max-w-md rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-8 shadow-xl">
-          <h1 className="text-2xl font-semibold">{isSignup ? 'Create your Hera account' : 'Welcome back'}</h1>
-          <p className="mt-1.5 text-sm text-hera-elements-textSecondary">
-            {isSignup ? 'Start building with your own AI provider keys.' : 'Sign in to open your projects.'}
+
+      <main className="flex-1 flex items-center justify-center px-4 py-8">
+        <div className="w-full max-w-md rounded-2xl border border-[#2a2a2e] bg-[#141414] p-7 sm:p-9 shadow-2xl">
+          <div className="text-center text-4xl font-black italic tracking-tight text-white">HERA</div>
+          <p className="mt-7 text-center text-base text-white/80 leading-relaxed">
+            {isSignup
+              ? 'Create a new account with email and password'
+              : 'Sign in to your Hera account'}
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <form onSubmit={handleSubmit} className="mt-7 space-y-3">
             {isSignup && (
-              <label className="block">
-                <span className="text-xs font-medium text-hera-elements-textSecondary">Display name (optional)</span>
-                <input
-                  type="text"
-                  value={displayName}
-                  onChange={(event) => setDisplayName(event.target.value)}
-                  autoComplete="name"
-                  maxLength={80}
-                  className="mt-1.5 w-full px-3 py-2.5 rounded-lg bg-hera-elements-background-depth-1 border border-hera-elements-borderColor text-sm outline-none focus:border-hera-elements-borderColorActive"
-                  placeholder="Ada Lovelace"
-                />
-              </label>
+              <input
+                type="text"
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+                autoComplete="name"
+                maxLength={80}
+                className="w-full px-4 py-3 rounded-xl border border-[#38383d] bg-[#1b1b1b] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#0090ff]"
+                placeholder="Display name (optional)"
+              />
             )}
-            <label className="block">
-              <span className="text-xs font-medium text-hera-elements-textSecondary">Email</span>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                autoComplete="email"
-                className="mt-1.5 w-full px-3 py-2.5 rounded-lg bg-hera-elements-background-depth-1 border border-hera-elements-borderColor text-sm outline-none focus:border-hera-elements-borderColorActive"
-                placeholder="you@example.com"
-              />
-            </label>
-            <label className="block">
-              <span className="text-xs font-medium text-hera-elements-textSecondary">Password</span>
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete={isSignup ? 'new-password' : 'current-password'}
-                className="mt-1.5 w-full px-3 py-2.5 rounded-lg bg-hera-elements-background-depth-1 border border-hera-elements-borderColor text-sm outline-none focus:border-hera-elements-borderColorActive"
-                placeholder={isSignup ? 'At least 6 characters' : 'Your password'}
-              />
-            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
+              className="w-full px-4 py-3 rounded-xl border border-[#38383d] bg-[#1b1b1b] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#0090ff]"
+              placeholder="Email address"
+            />
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete={isSignup ? 'new-password' : 'current-password'}
+              className="w-full px-4 py-3 rounded-xl border border-[#38383d] bg-[#1b1b1b] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#0090ff]"
+              placeholder={isSignup ? 'Password (at least 6 characters)' : 'Password'}
+            />
 
             {error && (
               <div className="text-xs rounded-lg border border-red-500/40 bg-red-500/10 text-red-300 px-3 py-2.5" role="alert">
@@ -196,9 +190,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 rounded-lg text-sm font-semibold bg-hera-elements-button-primary-background text-hera-elements-button-primary-text hover:bg-hera-elements-button-primary-backgroundHover disabled:opacity-60 cursor-pointer border-0"
+              className="w-full py-3 rounded-xl text-sm font-medium bg-[#0090ff] hover:bg-[#1ca0ff] text-white border-0 cursor-pointer disabled:opacity-60"
             >
-              {submitting ? 'Please wait…' : isSignup ? 'Create account' : 'Sign in'}
+              {submitting
+                ? 'Please wait…'
+                : isSignup
+                  ? 'Sign up with email and password'
+                  : 'Sign in with email and password'}
             </button>
           </form>
 
@@ -206,25 +204,25 @@ export function AuthForm({ mode }: { mode: Mode }) {
             <button
               type="button"
               onClick={handleReset}
-              className="mt-3 text-xs text-hera-elements-textSecondary hover:text-hera-elements-textPrimary bg-transparent border-0 cursor-pointer"
+              className="mt-3 w-full text-xs text-white/60 hover:text-white bg-transparent border-0 cursor-pointer"
             >
               Forgot password?
             </button>
           )}
 
-          <div className="mt-6 pt-5 border-t border-hera-elements-borderColor text-sm text-hera-elements-textSecondary">
+          <div className="mt-7 text-center text-sm text-white/60">
             {isSignup ? (
               <>
                 Already have an account?{' '}
-                <Link to="/login" className="text-hera-elements-item-contentAccent no-underline hover:underline">
+                <Link to="/login" className="text-[#38bdf8] no-underline hover:underline">
                   Sign in
                 </Link>
               </>
             ) : (
               <>
                 New to Hera?{' '}
-                <Link to="/signup" className="text-hera-elements-item-contentAccent no-underline hover:underline">
-                  Create an account
+                <Link to="/signup" className="text-[#38bdf8] no-underline hover:underline">
+                  Get Started
                 </Link>
               </>
             )}

@@ -20,6 +20,9 @@ function DashboardContent({ user }: { user: User }) {
   const [description, setDescription] = useState('');
   const [creating, setCreating] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<'updated' | 'created' | 'name'>('updated');
+  const [showCreate, setShowCreate] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -113,110 +116,156 @@ function DashboardContent({ user }: { user: User }) {
     }
   };
 
+  const visibleProjects = projects
+    .filter((project) => project.name.toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => {
+      if (sort === 'name') {
+        return a.name.localeCompare(b.name);
+      }
+      if (sort === 'created') {
+        return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      }
+      return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+    });
+
   return (
     <AppShell user={user} active="/dashboard">
       <div className="max-w-6xl mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-2xl font-semibold">Projects</h1>
-            <p className="mt-1 text-sm text-hera-elements-textSecondary">Create a project, then describe what you want Hera to build.</p>
+        <h1 className="text-2xl font-semibold text-white">All projects</h1>
+
+        <div className="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="relative flex-1">
+            <span className="i-ph:magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-white/40 text-sm" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search for a project"
+              className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#141417] border border-[#2a2a2e] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#0090ff]"
+            />
           </div>
-          <Link
-            to="/providers"
-            className="self-start sm:self-auto inline-flex items-center gap-2 text-sm no-underline px-3.5 py-2 rounded-lg border border-hera-elements-borderColor bg-hera-elements-background-depth-2 text-hera-elements-textSecondary hover:text-hera-elements-textPrimary"
+          <select
+            value={sort}
+            onChange={(event) => setSort(event.target.value as 'updated' | 'created' | 'name')}
+            className="h-9 px-3 rounded-lg bg-[#141417] border border-[#2a2a2e] text-sm text-white/80 outline-none focus:border-[#0090ff]"
           >
-            <span className="i-ph:plugs-connected" />
-            {providers.length === 0 ? 'Connect a provider' : `${providers.length} provider${providers.length === 1 ? '' : 's'} connected`}
-          </Link>
+            <option value="updated">Last edited</option>
+            <option value="created">Date created</option>
+            <option value="name">Name</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => setShowCreate((current) => !current)}
+            className="h-9 px-4 rounded-lg bg-[#0090ff] hover:bg-[#1ca0ff] text-white text-xs font-semibold tracking-wide border-0 cursor-pointer whitespace-nowrap"
+          >
+            CREATE PROJECT
+          </button>
         </div>
 
-        <form
-          onSubmit={handleCreate}
-          className="rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-5 mb-8"
-        >
-          <h2 className="text-sm font-semibold mb-3">New project</h2>
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_1.4fr_auto] gap-3">
-            <input
-              type="text"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              maxLength={120}
-              placeholder="Project name (optional)"
-              className="px-3 py-2.5 rounded-lg bg-hera-elements-background-depth-1 border border-hera-elements-borderColor text-sm outline-none focus:border-hera-elements-borderColorActive"
-            />
-            <input
-              type="text"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              maxLength={500}
-              placeholder="Short description (optional)"
-              className="px-3 py-2.5 rounded-lg bg-hera-elements-background-depth-1 border border-hera-elements-borderColor text-sm outline-none focus:border-hera-elements-borderColorActive"
-            />
-            <button
-              type="submit"
-              disabled={creating}
-              className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-hera-elements-button-primary-background text-hera-elements-button-primary-text hover:bg-hera-elements-button-primary-backgroundHover disabled:opacity-60 cursor-pointer border-0 whitespace-nowrap"
-            >
-              {creating ? 'Creating…' : 'Create project'}
-            </button>
-          </div>
-          {providers.length === 0 && (
-            <p className="mt-3 text-xs text-hera-elements-textTertiary">
-              Tip: you can create a project now, but you&apos;ll need to connect an AI provider before Hera can build.{' '}
-              <Link to="/providers" className="text-hera-elements-item-contentAccent no-underline hover:underline">
-                Add a provider key
-              </Link>
-              .
-            </p>
-          )}
-        </form>
+        {showCreate && (
+          <form
+            onSubmit={handleCreate}
+            className="mt-5 rounded-xl border border-[#2a2a2e] bg-[#141417] p-5"
+          >
+            <h2 className="text-sm font-semibold text-white mb-3">New project</h2>
+            <div className="grid grid-cols-1 md:grid-cols-[1fr_1.4fr_auto] gap-3">
+              <input
+                type="text"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={120}
+                placeholder="Project name (optional)"
+                className="px-3 py-2.5 rounded-lg bg-[#0f0f11] border border-[#2a2a2e] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#0090ff]"
+              />
+              <input
+                type="text"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                maxLength={500}
+                placeholder="Short description (optional)"
+                className="px-3 py-2.5 rounded-lg bg-[#0f0f11] border border-[#2a2a2e] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#0090ff]"
+              />
+              <button
+                type="submit"
+                disabled={creating}
+                className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-[#0090ff] hover:bg-[#1ca0ff] text-white disabled:opacity-60 cursor-pointer border-0 whitespace-nowrap"
+              >
+                {creating ? 'Creating…' : 'Create project'}
+              </button>
+            </div>
+            {providers.length === 0 && (
+              <p className="mt-3 text-xs text-white/40">
+                Tip: you can create a project now, but you&apos;ll need to connect an AI provider before Hera can build.{' '}
+                <Link to="/providers" className="text-[#38bdf8] no-underline hover:underline">
+                  Add a provider key
+                </Link>
+                .
+              </p>
+            )}
+          </form>
+        )}
 
         {loading ? (
-          <div className="py-16 flex justify-center text-hera-elements-textSecondary">
+          <div className="py-16 flex justify-center text-white/50">
             <div className="i-svg-spinners:90-ring-with-bg text-2xl" />
           </div>
         ) : loadError ? (
-          <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-5 text-sm">
+          <div className="mt-6 rounded-xl border border-red-500/40 bg-red-500/10 p-5 text-sm">
             <p className="text-red-300">{loadError}</p>
             <button
               type="button"
               onClick={load}
-              className="mt-3 px-3 py-1.5 rounded-lg text-xs bg-hera-elements-button-secondary-background text-hera-elements-button-secondary-text cursor-pointer border-0"
+              className="mt-3 px-3 py-1.5 rounded-lg text-xs bg-[#1b1b1b] text-white cursor-pointer border-0"
             >
               Try again
             </button>
           </div>
-        ) : projects.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-hera-elements-borderColor p-12 text-center">
-            <div className="i-ph:folders text-4xl text-hera-elements-textTertiary mx-auto" />
-            <h3 className="mt-3 font-medium">No projects yet</h3>
-            <p className="mt-1 text-sm text-hera-elements-textSecondary">Create your first project above to start building with Hera.</p>
+        ) : visibleProjects.length === 0 ? (
+          <div className="mt-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {[1, 2].map((placeholder) => (
+                <div
+                  key={placeholder}
+                  className="h-52 rounded-xl border border-[#222226] bg-gradient-to-br from-[#17171b] to-[#101013]"
+                />
+              ))}
+            </div>
+            <div className="mt-10 text-center">
+              <p className="text-sm text-white/50">{projects.length === 0 ? 'No projects yet' : 'No projects match your search.'}</p>
+              <button
+                type="button"
+                onClick={() => setShowCreate(true)}
+                className="mt-4 px-5 py-2.5 rounded-lg bg-[#0090ff] hover:bg-[#1ca0ff] text-white text-sm font-medium border-0 cursor-pointer"
+              >
+                Create your first project
+              </button>
+            </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {projects.map((project) => {
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            {visibleProjects.map((project) => {
               const projectProvider = providers.find((provider) => provider.id === project.providerId);
 
               return (
                 <div
                   key={project.id}
-                  className="rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-5 flex flex-col hover:border-hera-elements-borderColorActive transition-colors"
+                  className="rounded-xl border border-[#2a2a2e] bg-[#141417] p-5 flex flex-col hover:border-[#0090ff]/60 transition-colors"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <Link
                       to={`/projects/${project.id}`}
-                      className="font-semibold text-base text-hera-elements-textPrimary no-underline hover:text-hera-elements-item-contentAccent break-words"
+                      className="font-semibold text-base text-white no-underline hover:text-[#38bdf8] break-words"
                     >
                       {project.name}
                     </Link>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-hera-elements-item-backgroundActive text-hera-elements-textSecondary whitespace-nowrap">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#222226] text-white/60 whitespace-nowrap">
                       {project.fileCount} file{project.fileCount === 1 ? '' : 's'}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-sm text-hera-elements-textSecondary line-clamp-2 min-h-[2.5rem]">
+                  <p className="mt-1.5 text-sm text-white/55 line-clamp-2 min-h-[2.5rem]">
                     {project.description || 'No description yet.'}
                   </p>
-                  <div className="mt-3 text-xs text-hera-elements-textTertiary space-y-1">
+                  <div className="mt-3 text-xs text-white/40 space-y-1">
                     <div>Updated {formatDateTime(project.updatedAt)}</div>
                     <div>
                       Model:{' '}
@@ -225,22 +274,22 @@ function DashboardContent({ user }: { user: User }) {
                         : 'Using account default'}
                     </div>
                   </div>
-                  <div className="mt-4 pt-4 border-t border-hera-elements-borderColor flex flex-wrap items-center gap-2">
+                  <div className="mt-4 pt-4 border-t border-[#26262a] flex flex-wrap items-center gap-2">
                     <Link
                       to={`/projects/${project.id}`}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium no-underline bg-hera-elements-button-primary-background text-hera-elements-button-primary-text hover:bg-hera-elements-button-primary-backgroundHover"
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium no-underline bg-[#0090ff] hover:bg-[#1ca0ff] text-white"
                     >
                       Open workspace
                     </Link>
                     <Link
                       to={`/projects/${project.id}/settings`}
-                      className="px-3 py-1.5 rounded-lg text-xs no-underline border border-hera-elements-borderColor text-hera-elements-textSecondary hover:text-hera-elements-textPrimary"
+                      className="px-3 py-1.5 rounded-lg text-xs no-underline border border-[#333338] text-white/70 hover:text-white"
                     >
                       Settings
                     </Link>
                     <Link
                       to={`/projects/${project.id}/deploy`}
-                      className="px-3 py-1.5 rounded-lg text-xs no-underline border border-hera-elements-borderColor text-hera-elements-textSecondary hover:text-hera-elements-textPrimary"
+                      className="px-3 py-1.5 rounded-lg text-xs no-underline border border-[#333338] text-white/70 hover:text-white"
                     >
                       Export &amp; deploy
                     </Link>
@@ -248,7 +297,7 @@ function DashboardContent({ user }: { user: User }) {
                       type="button"
                       onClick={() => handleDelete(project)}
                       disabled={deletingId === project.id}
-                      className="ml-auto px-3 py-1.5 rounded-lg text-xs bg-transparent border-0 text-hera-elements-item-contentDanger hover:bg-red-500/10 cursor-pointer disabled:opacity-50"
+                      className="ml-auto px-3 py-1.5 rounded-lg text-xs bg-transparent border-0 text-red-400 hover:bg-red-500/10 cursor-pointer disabled:opacity-50"
                     >
                       {deletingId === project.id ? 'Deleting…' : 'Delete'}
                     </button>

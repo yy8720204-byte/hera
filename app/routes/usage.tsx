@@ -2,7 +2,8 @@ import type { MetaFunction } from '@remix-run/node';
 import { useCallback, useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { Link } from '@remix-run/react';
-import { AppShell, RequireAuth } from '~/components/layout/AppShell';
+import { RequireAuth } from '~/components/layout/AppShell';
+import { SettingsShell } from '~/components/layout/SettingsShell';
 import { apiJson } from '~/lib/auth';
 import { formatDateTime, formatTokens, providerLabel, type UsageRecord } from '~/types/hera';
 
@@ -51,7 +52,7 @@ function UsageContent({ user }: { user: User }) {
   ];
 
   return (
-    <AppShell user={user} active="/usage">
+    <SettingsShell user={user} active="/usage">
       <div className="max-w-6xl mx-auto">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -167,7 +168,7 @@ function UsageContent({ user }: { user: User }) {
           </div>
         )}
       </div>
-    </AppShell>
+    </SettingsShell>
   );
 }
 

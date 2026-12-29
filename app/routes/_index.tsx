@@ -322,17 +322,22 @@ export default function Index() {
           </div>
         </section>
 
-        {/* BYOK notice */}
-        <section className="max-w-[1400px] mx-auto px-4 sm:px-8 pt-14 text-center">
+        {/* Empowering builders — vertical glowing line, matching bolt.new */}
+        <section className="max-w-[1400px] mx-auto px-4 sm:px-8 pt-16 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#262626] bg-[#121212] text-xs sm:text-sm text-white/70">
             <span className="w-2 h-2 rounded-full bg-green-400" />
             Self-hosted · Bring your own key · MIT licensed core
           </div>
-          <h2 className="mt-8 text-3xl sm:text-5xl font-bold tracking-tight text-white">
-            Empowering product builders with your own AI keys
+          <div className="mt-14 flex flex-col items-center">
+            <div className="w-px h-28 bg-gradient-to-b from-transparent via-[#0090ff] to-[#0090ff]" />
+            <div className="w-4 h-4 rounded-full bg-white shadow-[0_0_24px_8px_rgba(0,144,255,0.8)]" />
+          </div>
+          <h2 className="mt-10 text-3xl sm:text-5xl font-bold tracking-tight text-white max-w-3xl mx-auto leading-tight">
+            Empowering product builders with the most powerful AI models
           </h2>
           <p className="mt-4 max-w-2xl mx-auto text-sm sm:text-lg text-white/60 leading-relaxed">
-            You pay AI providers directly for usage. Hera never resells tokens or hides provider costs.
+            Connect your own provider keys — OpenAI, Anthropic, Gemini, Groq, OpenRouter or local Ollama. You pay providers directly; Hera
+            never resells tokens or hides costs.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
             {PROVIDERS.map((provider) => (
@@ -343,6 +348,32 @@ export default function Index() {
                 {provider}
               </span>
             ))}
+          </div>
+        </section>
+
+        {/* Your model, every time */}
+        <section className="max-w-3xl mx-auto px-4 sm:px-8 pt-16">
+          <div className="rounded-2xl border border-[#262626] bg-[#121212] p-6 sm:p-8">
+            <h2 className="text-2xl font-bold text-white">Your model, every time</h2>
+            <p className="mt-2 text-sm text-white/60 leading-relaxed">
+              Choose the provider and model for each project, or set an account default. Hera encrypts your keys on the server and never
+              exposes them to the browser.
+            </p>
+            <div className="mt-6 rounded-xl border border-[#333338] bg-[#18181b] p-5">
+              <div className="font-semibold text-white">Hera Agent</div>
+              <div className="mt-3 flex items-center justify-between text-sm">
+                <span className="flex items-center gap-2 text-white/90">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#0090ff]" /> BYOK providers
+                </span>
+                <span className="px-2.5 py-1 rounded-lg border border-[#3a3a40] text-xs text-white/70">All users</span>
+              </div>
+              <div className="mt-4 pt-4 border-t border-[#2a2a2e] grid grid-cols-2 gap-3 text-xs text-white/60">
+                <div>Keys: encrypted at rest (AES-256-GCM)</div>
+                <div>Execution: browser WebContainer</div>
+                <div>Data: your own Firebase project</div>
+                <div>Export: source ZIP anytime</div>
+              </div>
+            </div>
           </div>
         </section>
 

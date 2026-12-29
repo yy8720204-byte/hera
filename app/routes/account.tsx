@@ -4,7 +4,8 @@ import type { User } from 'firebase/auth';
 import { updateProfile } from 'firebase/auth';
 import { Link } from '@remix-run/react';
 import { toast } from 'react-toastify';
-import { AppShell, RequireAuth } from '~/components/layout/AppShell';
+import { RequireAuth } from '~/components/layout/AppShell';
+import { SettingsShell } from '~/components/layout/SettingsShell';
 import { apiJson } from '~/lib/auth';
 import { formatDateTime, type PublicProvider, type UserProfile } from '~/types/hera';
 
@@ -82,7 +83,7 @@ function AccountContent({ user }: { user: User }) {
   };
 
   return (
-    <AppShell user={user} active="/account">
+    <SettingsShell user={user} active="/account">
       <div className="max-w-3xl mx-auto">
         <h1 className="text-2xl font-semibold">Account settings</h1>
         <p className="mt-1 text-sm text-hera-elements-textSecondary">Manage your profile and the default AI model used for new projects.</p>
@@ -193,7 +194,7 @@ function AccountContent({ user }: { user: User }) {
           </form>
         )}
       </div>
-    </AppShell>
+    </SettingsShell>
   );
 }
 

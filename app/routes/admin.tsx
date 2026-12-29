@@ -2,7 +2,8 @@ import type { MetaFunction } from '@remix-run/node';
 import { useCallback, useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { toast } from 'react-toastify';
-import { AppShell, RequireAuth } from '~/components/layout/AppShell';
+import { RequireAuth } from '~/components/layout/AppShell';
+import { SettingsShell } from '~/components/layout/SettingsShell';
 import { apiJson } from '~/lib/auth';
 import { formatDateTime, type AdminUserRow } from '~/types/hera';
 
@@ -58,7 +59,7 @@ function AdminContent({ user }: { user: User }) {
   };
 
   return (
-    <AppShell user={user} active="/admin">
+    <SettingsShell user={user} active="/admin">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -147,7 +148,7 @@ function AdminContent({ user }: { user: User }) {
           </div>
         )}
       </div>
-    </AppShell>
+    </SettingsShell>
   );
 }
 

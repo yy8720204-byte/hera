@@ -2,7 +2,8 @@ import type { MetaFunction } from '@remix-run/node';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
 import { toast } from 'react-toastify';
-import { AppShell, RequireAuth } from '~/components/layout/AppShell';
+import { RequireAuth } from '~/components/layout/AppShell';
+import { SettingsShell } from '~/components/layout/SettingsShell';
 import { apiJson } from '~/lib/auth';
 import { PROVIDER_OPTIONS, providerLabel, type ProviderKind, type PublicProvider } from '~/types/hera';
 
@@ -198,7 +199,7 @@ function ProvidersContent({ user }: { user: User }) {
   };
 
   return (
-    <AppShell user={user} active="/providers">
+    <SettingsShell user={user} active="/providers">
       <div className="max-w-4xl mx-auto">
         <h1 className="text-2xl font-semibold">AI providers</h1>
         <p className="mt-1 text-sm text-hera-elements-textSecondary">
@@ -439,7 +440,7 @@ function ProvidersContent({ user }: { user: User }) {
           )}
         </div>
       </div>
-    </AppShell>
+    </SettingsShell>
   );
 }
 
