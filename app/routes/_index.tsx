@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { Link, useNavigate } from '@remix-run/react';
 import { toast } from 'react-toastify';
 import { apiJson, useAuthUser } from '~/lib/auth';
+import { ContinueWithGoogleButton } from '~/components/auth/GoogleButton';
 
 export const meta: MetaFunction = () => {
   return [
@@ -175,9 +176,9 @@ export default function Index() {
     <div className="min-h-screen w-full bg-[#0a0a0a] text-white relative overflow-x-hidden">
       {/* Header — Bolt-style wordmark, blue Get Started, hamburger */}
       <header className="relative z-20 flex items-center justify-between px-4 sm:px-6 h-16 max-w-[1400px] mx-auto">
-        <Link to="/" className="flex items-baseline gap-1 no-underline text-white">
-          <span className="text-3xl font-black italic tracking-tight leading-none">HERA</span>
-          <span className="text-sm font-bold italic tracking-tight text-white/80">AI</span>
+        <Link to="/" className="flex items-center gap-2 no-underline text-white">
+          <img src="/hera-mark.svg" alt="" className="w-8 h-9" />
+          <span className="text-xl font-semibold tracking-tight text-white">Hera</span>
         </Link>
 
         <div className="flex items-center gap-2 sm:gap-3">
@@ -216,7 +217,7 @@ export default function Index() {
           className="max-w-[1400px] mx-auto rounded-2xl border border-[#1f1f1f] px-4 sm:px-8 pt-12 sm:pt-20 pb-14 overflow-hidden relative"
           style={{
             background:
-              'radial-gradient(100% 70% at 50% 0%, #0030c8 0%, #001a73 35%, #000a2e 62%, #0a0a0a 100%)',
+              'radial-gradient(80% 75% at 50% 8%, #0b7bff 0%, #0052d4 34%, #00277a 62%, #060a18 100%)',
           }}
         >
           <div className="max-w-3xl mx-auto text-center">
@@ -321,6 +322,38 @@ export default function Index() {
             </div>
           </div>
         </section>
+
+        {/* Running ecosystem logos */}
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-8 pt-16">
+          <p className="text-center text-xs uppercase tracking-[0.18em] text-white/35">Works alongside the tools you use</p>
+          <div className="hera-marquee mt-6 py-3">
+            <div className="hera-marquee-track items-center">
+              {[0, 1].map((repeat) => (
+                <div key={repeat} className="flex items-center gap-12 sm:gap-16 pr-12 sm:pr-16 shrink-0">
+                  <span className="flex items-center gap-2 text-lg sm:text-xl font-semibold text-white/35 tracking-tight">
+                    <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+                      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                    </svg>
+                    Google
+                  </span>
+                  <span className="text-lg sm:text-xl font-bold text-white/35 tracking-tight">aws</span>
+                  <span className="flex items-center gap-2 text-lg sm:text-xl font-semibold text-white/35 tracking-tight">
+                    <span className="i-ph:opera-logo text-xl" /> Opera
+                  </span>
+                  <span className="flex items-center gap-2 text-lg sm:text-xl font-semibold text-white/35 tracking-tight">
+                    <span className="i-ph:sparkle text-xl" /> ChatGPT
+                  </span>
+                  <span className="flex items-center gap-2 text-lg sm:text-xl font-semibold text-white/35 tracking-tight">
+                    <span className="i-ph:firebase-logo text-xl" /> Firebase
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
 
         {/* Empowering builders — vertical glowing line, matching bolt.new */}
         <section className="max-w-[1400px] mx-auto px-4 sm:px-8 pt-16 text-center">
@@ -435,11 +468,12 @@ export default function Index() {
             >
               ×
             </button>
-            <div className="text-center text-4xl font-black italic tracking-tight text-white">HERA</div>
+            <img src="/hera-logo.svg" alt="Hera" className="mx-auto w-24 h-auto" />
             <p className="mt-8 text-center text-base text-white/80 leading-relaxed">
               Create a new account using email and password to start building with your own AI keys.
             </p>
             <div className="mt-7 space-y-3">
+              <ContinueWithGoogleButton label="Continue with Google" />
               <Link
                 to="/signup"
                 className="w-full py-3 rounded-xl border border-[#383838] bg-[#1b1b1b] hover:border-white/40 text-white text-sm font-medium no-underline flex items-center justify-center gap-2"
@@ -469,7 +503,7 @@ export default function Index() {
           >
             <div>
               <div className="flex items-center justify-between mb-10">
-                <span className="text-2xl font-black italic tracking-tight text-white">HERA AI</span>
+                <span className="flex items-center gap-2 text-lg font-semibold tracking-tight text-white"><img src="/hera-mark.svg" alt="" className="w-6 h-7" />Hera</span>
                 <button
                   type="button"
                   aria-label="Close menu"

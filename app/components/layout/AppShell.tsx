@@ -6,9 +6,9 @@ import { classNames } from '~/utils/classNames';
 
 export function HeraBrand({ compact = false }: { compact?: boolean }) {
   return (
-    <Link to="/" className="flex items-baseline gap-1 no-underline text-white">
-      <span className="text-2xl font-black italic tracking-tight leading-none">HERA</span>
-      {!compact && <span className="text-xs font-bold italic tracking-tight text-white/75">AI</span>}
+    <Link to="/" className="flex items-center gap-2 no-underline text-white">
+      <img src="/hera-mark.svg" alt="" className="w-6 h-7 shrink-0" />
+      {!compact && <span className="text-xl font-semibold tracking-tight leading-none">Hera</span>}
     </Link>
   );
 }

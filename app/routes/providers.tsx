@@ -214,7 +214,44 @@ function ProvidersContent({ user }: { user: User }) {
           </div>
         )}
 
+        {/* Integrations — Bolt-style applications list */}
+        <div className="mt-8">
+          <h2 className="text-base font-semibold">Integrations</h2>
+          <p className="mt-1 text-xs text-white/45">Connect the AI providers you already use. Each key is encrypted on your server.</p>
+          <div className="mt-4 overflow-hidden rounded-xl border border-[#2a2a2e] bg-[#141417] divide-y divide-[#26262a]">
+            {[
+              { kind: 'openai' as const, icon: 'i-ph:sparkle', name: 'OpenAI', desc: 'Connect your OpenAI API key to use GPT models.' },
+              { kind: 'anthropic' as const, icon: 'i-ph:brain', name: 'Anthropic', desc: 'Connect Claude models with your Anthropic API key.' },
+              { kind: 'google' as const, icon: 'i-ph:google-logo', name: 'Google Gemini', desc: 'Connect Gemini models with your Google AI key.' },
+              { kind: 'ollama' as const, icon: 'i-ph:cpu', name: 'Ollama', desc: 'Run open models from your own Ollama server.' },
+            ].map((item) => (
+              <div key={item.kind} className="flex flex-col sm:flex-row sm:items-center gap-3 p-4">
+                <div className="flex items-start gap-3 flex-1">
+                  <span className="w-9 h-9 rounded-lg bg-[#1e1e22] flex items-center justify-center text-[#38bdf8] text-lg shrink-0">
+                    <span className={item.icon} />
+                  </span>
+                  <div>
+                    <div className="text-sm font-medium text-white">{item.name}</div>
+                    <p className="mt-0.5 text-xs text-white/50">{item.desc}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProviderKind(item.kind);
+                    document.getElementById('connect-provider-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className="self-start sm:self-center px-4 py-1.5 rounded-lg border border-[#38383d] bg-[#1b1b1b] hover:border-white/40 text-xs text-white cursor-pointer"
+                >
+                  Connect
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <form
+          id="connect-provider-form"
           onSubmit={handleSave}
           className="mt-6 rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-5"
         >

@@ -12,3 +12,29 @@ body {
   height: 100%;
   width: 100%;
 }
+
+/* Partner / ecosystem running text */
+.hera-marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+.hera-marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 4rem;
+  animation: hera-marquee-scroll 28s linear infinite;
+}
+
+.hera-marquee:hover .hera-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes hera-marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}

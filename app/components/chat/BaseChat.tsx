@@ -2,9 +2,7 @@ import type { Message } from 'ai';
 import React, { type RefCallback } from 'react';
 import { ClientOnly } from 'remix-utils/client-only';
 import { IconButton } from '~/components/ui/IconButton';
-import { classNames } from '~/utils/classNames';
 import { Messages } from './Messages.client';
-import { SendButton } from './SendButton.client';
 
 interface BaseChatProps {
   textareaRef?: React.RefObject<HTMLTextAreaElement> | undefined;
@@ -56,7 +54,7 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
     ref,
   ) => {
     return (
-      <div ref={ref} className="flex flex-col h-full w-full min-w-0 bg-hera-elements-background-depth-1">
+      <div ref={ref} className="flex flex-col h-full w-full min-w-0 bg-[#0a0a0a] text-white">
         <div ref={scrollRef} className="flex-1 overflow-y-auto overflow-x-hidden">
           {chatStarted ? (
             <ClientOnly>
@@ -70,102 +68,93 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
               )}
             </ClientOnly>
           ) : (
-            <div className="h-full flex flex-col items-center justify-center px-6 py-10 text-center">
-              <img src="/hera-logo.svg" alt="" className="w-12 h-12 mb-4" />
-              <h1 className="text-2xl font-semibold text-hera-elements-textPrimary mb-2">
+            <div className="h-full flex flex-col items-center justify-center px-4 sm:px-6 py-10 text-center">
+              <img src="/hera-logo.svg" alt="Hera" className="w-16 h-auto mb-4" />
+              <h1 className="text-2xl sm:text-3xl font-semibold text-white mb-2">
                 {projectName ? `What should we build in ${projectName}?` : 'What should we build?'}
               </h1>
-              <p className="text-sm text-hera-elements-textSecondary max-w-md">
+              <p className="text-sm text-white/60 max-w-md leading-relaxed">
                 Describe your application. Hera plans, writes the files, runs your project in an isolated browser sandbox and shows a live
                 preview.
               </p>
-              <div className="mt-6 flex flex-col gap-2 w-full max-w-md">
+              <div className="mt-7 flex flex-col gap-3 w-full max-w-lg">
                 {EXAMPLE_PROMPTS.map((examplePrompt, index) => (
                   <button
                     key={index}
                     type="button"
                     disabled={disabled}
                     onClick={(event) => sendMessage?.(event, examplePrompt.text)}
-                    className="group flex items-center justify-between w-full gap-2 px-4 py-2.5 rounded-xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 text-sm text-hera-elements-textSecondary hover:text-hera-elements-textPrimary hover:border-hera-elements-borderColorActive transition-colors cursor-pointer disabled:opacity-50"
+                    className="group flex items-center justify-between w-full gap-3 px-4 py-4 rounded-2xl border border-[#2c2c2e] bg-[#18181b] text-sm sm:text-base text-white/75 hover:text-white hover:border-[#1488fc]/60 transition-colors cursor-pointer disabled:opacity-50 text-left"
                   >
-                    <span className="text-left">{examplePrompt.text}</span>
-                    <span className="i-ph:arrow-bend-down-left shrink-0" />
+                    <span>{examplePrompt.text}</span>
+                    <span className="i-ph:arrow-bend-down-left text-lg text-white/40 group-hover:text-white shrink-0" />
                   </button>
                 ))}
               </div>
             </div>
           )}
         </div>
-        <div className="shrink-0 px-4 pb-4 pt-2">
-          <div className="relative w-full max-w-chat mx-auto">
-            <div className="border border-hera-elements-borderColor bg-hera-elements-prompt-background rounded-xl overflow-hidden shadow-sm focus-within:border-hera-elements-borderColorActive transition-colors">
-              <textarea
-                ref={textareaRef}
-                className="w-full pl-4 pt-3.5 pr-14 focus:outline-none resize-none text-sm leading-relaxed text-hera-elements-textPrimary placeholder-hera-elements-textTertiary bg-transparent"
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    if (event.shiftKey) {
-                      return;
-                    }
 
-                    event.preventDefault();
-                    sendMessage?.(event);
+        {/* Bolt-style composer */}
+        <div className="shrink-0 px-3 sm:px-4 pb-4 pt-2">
+          <div className="w-full max-w-2xl mx-auto rounded-2xl border border-[#2c2c2e] bg-[#18181b] shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
+            <textarea
+              ref={textareaRef}
+              className="w-full px-4 pt-4 pb-1 bg-transparent border-0 outline-none resize-none text-base leading-relaxed text-white placeholder:text-white/45"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  if (event.shiftKey) {
+                    return;
                   }
-                }}
-                value={input}
-                onChange={(event) => handleInputChange?.(event)}
-                style={{ minHeight: TEXTAREA_MIN_HEIGHT, maxHeight: 220 }}
-                placeholder={disabled ? 'Select a provider and model to start…' : 'Ask Hera to build or change anything…'}
-                translate="no"
-                disabled={disabled}
-              />
+
+                  event.preventDefault();
+                  sendMessage?.(event);
+                }
+              }}
+              value={input}
+              onChange={(event) => handleInputChange?.(event)}
+              style={{ minHeight: 72, maxHeight: 220 }}
+              placeholder={disabled ? 'Select a provider and model to start…' : 'Ask Hera to build or change anything…'}
+              translate="no"
+              disabled={disabled}
+            />
+            <div className="flex items-center justify-between px-3 pb-3 pt-1">
               <ClientOnly>
                 {() => (
-                  <SendButton
-                    show={input.length > 0 || isStreaming}
-                    isStreaming={isStreaming}
-                    onClick={(event) => {
-                      if (isStreaming) {
-                        handleStop?.();
-
-                        return;
-                      }
-
-                      sendMessage?.(event);
-                    }}
-                  />
-                )}
-              </ClientOnly>
-              <div className="flex justify-between items-center text-sm px-4 pb-2.5 pt-1">
-                <div className="flex gap-1 items-center">
                   <IconButton
                     title="Enhance prompt"
                     disabled={input.length === 0 || enhancingPrompt || disabled}
-                    className={classNames({
-                      'opacity-100!': enhancingPrompt,
-                      'text-hera-elements-item-contentAccent! pr-1.5 enabled:hover:bg-hera-elements-item-backgroundAccent!': promptEnhanced,
-                    })}
                     onClick={() => enhancePrompt?.()}
+                    className="text-white/60 hover:text-white"
                   >
                     {enhancingPrompt ? (
-                      <>
-                        <div className="i-svg-spinners:90-ring-with-bg text-hera-elements-loader-progress text-xl" />
-                        <div className="ml-1.5 text-xs">Enhancing…</div>
-                      </>
+                      <span className="i-svg-spinners:90-ring-with-bg text-lg" />
                     ) : (
-                      <>
-                        <div className="i-hera:stars text-xl" />
-                        {promptEnhanced && <div className="ml-1.5 text-xs">Prompt enhanced</div>}
-                      </>
+                      <span className="i-hera:stars text-lg" />
                     )}
                   </IconButton>
-                </div>
-                {input.length > 3 ? (
-                  <div className="hidden sm:block text-xs text-hera-elements-textTertiary">
-                    <kbd className="kdb">Shift</kbd> + <kbd className="kdb">Return</kbd> for new line
-                  </div>
-                ) : null}
-              </div>
+                )}
+              </ClientOnly>
+              <button
+                type="button"
+                aria-label={isStreaming ? 'Stop generating' : 'Send message'}
+                disabled={!isStreaming && (input.length === 0 || disabled)}
+                onClick={(event) => {
+                  if (isStreaming) {
+                    handleStop?.();
+
+                    return;
+                  }
+                  sendMessage?.(event);
+                }}
+                className="w-10 h-10 rounded-xl bg-[#1488fc] hover:bg-[#2c9bff] disabled:opacity-40 text-white border-0 cursor-pointer flex items-center justify-center transition-colors"
+              >
+                {isStreaming ? (
+                  <span className="i-ph:stop text-base" />
+                ) : (
+                  <span className="i-ph:arrow-right text-lg" />
+                )}
+              </button>
             </div>
           </div>
         </div>

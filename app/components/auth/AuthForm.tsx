@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import { firebaseConfigured, getFirebaseAuth } from '~/lib/firebase';
 import { apiJson, useAuthUser } from '~/lib/auth';
+import { ContinueWithGoogleButton } from './GoogleButton';
 
 type Mode = 'login' | 'signup';
 
@@ -125,9 +126,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
   return (
     <div className="min-h-screen w-full flex flex-col bg-[#0a0a0a] text-white">
       <header className="relative z-10 max-w-[1400px] w-full mx-auto flex items-center justify-between px-4 sm:px-6 h-16">
-        <Link to="/" className="flex items-baseline gap-1 no-underline text-white">
-          <span className="text-3xl font-black italic tracking-tight leading-none">HERA</span>
-          <span className="text-sm font-bold italic tracking-tight text-white/80">AI</span>
+        <Link to="/" className="flex items-center gap-2 no-underline text-white">
+          <img src="/hera-mark.svg" alt="" className="w-7 h-8" />
+          <span className="text-xl font-semibold tracking-tight text-white">Hera</span>
         </Link>
         <Link
           to={isSignup ? '/login' : '/signup'}
@@ -139,14 +140,22 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
       <main className="flex-1 flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-md rounded-2xl border border-[#2a2a2e] bg-[#141414] p-7 sm:p-9 shadow-2xl">
-          <div className="text-center text-4xl font-black italic tracking-tight text-white">HERA</div>
+          <img src="/hera-logo.svg" alt="Hera" className="mx-auto w-24 h-auto" />
           <p className="mt-7 text-center text-base text-white/80 leading-relaxed">
             {isSignup
               ? 'Create a new account with email and password'
               : 'Sign in to your Hera account'}
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-7 space-y-3">
+          <div className="mt-7">
+            <ContinueWithGoogleButton />
+          </div>
+          <div className="my-5 flex items-center gap-3 text-xs text-white/35">
+            <span className="h-px flex-1 bg-[#2a2a2e]" />
+            or
+            <span className="h-px flex-1 bg-[#2a2a2e]" />
+          </div>
+          <form onSubmit={handleSubmit} className="space-y-3">
             {isSignup && (
               <input
                 type="text"

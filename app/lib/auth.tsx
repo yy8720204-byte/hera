@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { onAuthStateChanged, signOut as firebaseSignOut, type User } from 'firebase/auth';
+import {
+  getRedirectResult,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut as firebaseSignOut,
+  type User,
+} from 'firebase/auth';
 import { firebaseConfigured, getFirebaseAuth } from './firebase';
 
 export interface AuthState {
@@ -20,6 +28,9 @@ export function useAuthUser(): AuthState {
     }
 
     let unsubscribe = () => {};
+
+    // Completes Google sign-in when the browser was redirected back on mobile.
+    getRedirectResult(getFirebaseAuth()).catch(() => undefined);
 
     try {
       unsubscribe = onAuthStateChanged(
@@ -46,6 +57,20 @@ export async function getFreshIdToken(forceRefresh = false): Promise<string> {
   }
 
   return user.getIdToken(forceRefresh);
+}
+
+/** Real Firebase Google sign-in (enable Google in Firebase Console → Authentication → Sign-in method). */
+export async function signInWithGoogle(): Promise<void> {
+  const auth = getFirebaseAuth();
+  const provider = new GoogleAuthProvider();
+
+  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    await signInWithRedirect(auth, provider);
+
+    return;
+  }
+
+  await signInWithPopup(auth, provider);
 }
 
 export async function signOutUser() {
