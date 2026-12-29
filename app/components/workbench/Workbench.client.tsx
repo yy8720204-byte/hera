@@ -14,6 +14,7 @@ import { workbenchStore, type WorkbenchViewType } from '~/lib/stores/workbench';
 import { cubicEasingFn } from '~/utils/easings';
 import { renderLogger } from '~/utils/logger';
 import { EditorPanel } from './EditorPanel';
+import { sandboxAvailable } from '~/lib/webcontainer';
 import { Preview } from './Preview';
 
 interface WorkspaceProps {
@@ -140,6 +141,11 @@ export const Workbench = memo(({ chatStarted, isStreaming }: WorkspaceProps) => 
           }}
         />
       </div>
+      {!sandboxAvailable && (
+        <div className="px-3 py-2 text-xs border-b border-[#3b2f12] bg-[#241c0b] text-amber-200/90 shrink-0">
+          Sandbox unavailable on this device — live preview and terminal are disabled. Code, chat, file saving and ZIP export still work.
+        </div>
+      )}
       <div className="relative flex-1 min-h-0 overflow-hidden">
         <View initial={{ x: selectedView === 'code' ? 0 : '-100%' }} animate={{ x: selectedView === 'code' ? 0 : '-100%' }}>
           <EditorPanel
