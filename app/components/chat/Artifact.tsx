@@ -4,7 +4,7 @@ import { computed } from 'nanostores';
 import { memo, useEffect, useRef, useState } from 'react';
 import { createHighlighter, type BundledLanguage, type BundledTheme, type HighlighterGeneric } from 'shiki';
 import type { ActionState } from '~/lib/runtime/action-runner';
-import { workbenchStore } from '~/lib/stores/workbench';
+import { workbenchStore, type ArtifactState } from '~/lib/stores/workbench';
 import { classNames } from '~/utils/classNames';
 import { cubicEasingFn } from '~/utils/easings';
 
@@ -25,11 +25,19 @@ interface ArtifactProps {
 }
 
 export const Artifact = memo(({ messageId }: ArtifactProps) => {
-  const userToggledActions = useRef(false);
-  const [showActions, setShowActions] = useState(false);
-
   const artifacts = useStore(workbenchStore.artifacts);
   const artifact = artifacts[messageId];
+
+  if (!artifact) {
+    return null;
+  }
+
+  return <ArtifactCard artifact={artifact} messageId={messageId} />;
+});
+
+const ArtifactCard = memo(({ artifact, messageId }: { artifact: ArtifactState; messageId: string }) => {
+  const userToggledActions = useRef(false);
+  const [showActions, setShowActions] = useState(false);
 
   const actions = useStore(
     computed(artifact.runner.actions, (actions) => {
@@ -48,30 +56,39 @@ export const Artifact = memo(({ messageId }: ArtifactProps) => {
     }
   }, [actions]);
 
+  const failedCount = actions.filter((action) => action.status === 'failed').length;
+
   return (
-    <div className="artifact border border-bolt-elements-borderColor flex flex-col overflow-hidden rounded-lg w-full transition-border duration-150">
+    <div className="artifact border border-hera-elements-borderColor flex flex-col overflow-hidden rounded-lg w-full transition-border duration-150">
       <div className="flex">
         <button
-          className="flex items-stretch bg-bolt-elements-artifacts-background hover:bg-bolt-elements-artifacts-backgroundHover w-full overflow-hidden"
+          type="button"
+          className="flex items-stretch bg-hera-elements-artifacts-background hover:bg-hera-elements-artifacts-backgroundHover w-full overflow-hidden border-0 cursor-pointer"
           onClick={() => {
-            const showWorkbench = workbenchStore.showWorkbench.get();
-            workbenchStore.showWorkbench.set(!showWorkbench);
+            // Bring the workbench forward (the latest actions are shown in the agent log).
+            workbenchStore.showWorkbench.set(true);
           }}
+          data-artifact-message={messageId}
         >
           <div className="px-5 p-3.5 w-full text-left">
-            <div className="w-full text-bolt-elements-textPrimary font-medium leading-5 text-sm">{artifact?.title}</div>
-            <div className="w-full w-full text-bolt-elements-textSecondary text-xs mt-0.5">Click to open Workbench</div>
+            <div className="w-full text-hera-elements-textPrimary font-medium leading-5 text-sm">{artifact.title}</div>
+            <div className="text-hera-elements-textSecondary text-xs mt-0.5">
+              {artifact.closed
+                ? `Click to open workspace${failedCount > 0 ? ` · ${failedCount} action${failedCount === 1 ? '' : 's'} failed` : ''}`
+                : 'Hera is working…'}
+            </div>
           </div>
         </button>
-        <div className="bg-bolt-elements-artifacts-borderColor w-[1px]" />
+        <div className="bg-hera-elements-artifacts-borderColor w-[1px]" />
         <AnimatePresence>
-          {actions.length && (
+          {actions.length > 0 && (
             <motion.button
+              type="button"
               initial={{ width: 0 }}
               animate={{ width: 'auto' }}
               exit={{ width: 0 }}
               transition={{ duration: 0.15, ease: cubicEasingFn }}
-              className="bg-bolt-elements-artifacts-background hover:bg-bolt-elements-artifacts-backgroundHover"
+              className="bg-hera-elements-artifacts-background hover:bg-hera-elements-artifacts-backgroundHover border-0 cursor-pointer"
               onClick={toggleActions}
             >
               <div className="p-4">
@@ -90,8 +107,8 @@ export const Artifact = memo(({ messageId }: ArtifactProps) => {
             exit={{ height: '0px' }}
             transition={{ duration: 0.15 }}
           >
-            <div className="bg-bolt-elements-artifacts-borderColor h-[1px]" />
-            <div className="p-5 text-left bg-bolt-elements-actions-background">
+            <div className="bg-hera-elements-artifacts-borderColor h-[1px]" />
+            <div className="p-5 text-left bg-hera-elements-actions-background">
               <ActionList actions={actions} />
             </div>
           </motion.div>
@@ -109,7 +126,7 @@ interface ShellCodeBlockProps {
 function ShellCodeBlock({ classsName, code }: ShellCodeBlockProps) {
   return (
     <div
-      className={classNames('text-xs', classsName)}
+      className={classNames('text-xs overflow-x-auto', classsName)}
       dangerouslySetInnerHTML={{
         __html: shellHighlighter.codeToHtml(code, {
           lang: 'shell',
@@ -129,13 +146,65 @@ const actionVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
+function describeAction(action: ActionState) {
+  switch (action.type) {
+    case 'file': {
+      return (
+        <>
+          Write{' '}
+          <code className="bg-hera-elements-artifacts-inlineCode-background text-hera-elements-artifacts-inlineCode-text px-1.5 py-1 rounded-md">
+            {action.filePath}
+          </code>
+        </>
+      );
+    }
+    case 'delete': {
+      return (
+        <>
+          Delete{' '}
+          <code className="bg-hera-elements-artifacts-inlineCode-background text-hera-elements-artifacts-inlineCode-text px-1.5 py-1 rounded-md">
+            {action.filePath}
+          </code>
+        </>
+      );
+    }
+    case 'read': {
+      return (
+        <>
+          Read{' '}
+          <code className="bg-hera-elements-artifacts-inlineCode-background text-hera-elements-artifacts-inlineCode-text px-1.5 py-1 rounded-md">
+            {action.filePath}
+          </code>
+        </>
+      );
+    }
+    case 'search': {
+      return (
+        <>
+          Search for{' '}
+          <code className="bg-hera-elements-artifacts-inlineCode-background text-hera-elements-artifacts-inlineCode-text px-1.5 py-1 rounded-md">
+            {action.query || action.content}
+          </code>
+        </>
+      );
+    }
+    case 'shell': {
+      return <span>Run command</span>;
+    }
+    default: {
+      return <span>Action</span>;
+    }
+  }
+}
+
 const ActionList = memo(({ actions }: ActionListProps) => {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
       <ul className="list-none space-y-2.5">
         {actions.map((action, index) => {
-          const { status, type, content } = action;
+          const { status, type } = action;
           const isLast = index === actions.length - 1;
+          const errorText = status === 'failed' ? (action as Extract<ActionState, { status: 'failed' }>).error : undefined;
 
           return (
             <motion.li
@@ -160,27 +229,17 @@ const ActionList = memo(({ actions }: ActionListProps) => {
                     <div className="i-ph:x"></div>
                   ) : null}
                 </div>
-                {type === 'file' ? (
-                  <div>
-                    Create{' '}
-                    <code className="bg-bolt-elements-artifacts-inlineCode-background text-bolt-elements-artifacts-inlineCode-text px-1.5 py-1 rounded-md">
-                      {action.filePath}
-                    </code>
-                  </div>
-                ) : type === 'shell' ? (
-                  <div className="flex items-center w-full min-h-[28px]">
-                    <span className="flex-1">Run command</span>
-                  </div>
-                ) : null}
+                <div className="flex-1 min-w-0 break-words">{describeAction(action)}</div>
               </div>
               {type === 'shell' && (
                 <ShellCodeBlock
                   classsName={classNames('mt-1', {
                     'mb-3.5': !isLast,
                   })}
-                  code={content}
+                  code={action.content}
                 />
               )}
+              {errorText && <div className="mt-1 ml-7 text-xs text-red-300 whitespace-pre-wrap break-words">{errorText}</div>}
             </motion.li>
           );
         })}
@@ -192,19 +251,19 @@ const ActionList = memo(({ actions }: ActionListProps) => {
 function getIconColor(status: ActionState['status']) {
   switch (status) {
     case 'pending': {
-      return 'text-bolt-elements-textTertiary';
+      return 'text-hera-elements-textTertiary';
     }
     case 'running': {
-      return 'text-bolt-elements-loader-progress';
+      return 'text-hera-elements-loader-progress';
     }
     case 'complete': {
-      return 'text-bolt-elements-icon-success';
+      return 'text-hera-elements-icon-success';
     }
     case 'aborted': {
-      return 'text-bolt-elements-textSecondary';
+      return 'text-hera-elements-textSecondary';
     }
     case 'failed': {
-      return 'text-bolt-elements-icon-error';
+      return 'text-hera-elements-icon-error';
     }
     default: {
       return undefined;

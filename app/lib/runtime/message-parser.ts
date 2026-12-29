@@ -3,10 +3,40 @@ import type { BoltArtifactData } from '~/types/artifact';
 import { createScopedLogger } from '~/utils/logger';
 import { unreachable } from '~/utils/unreachable';
 
-const ARTIFACT_TAG_OPEN = '<boltArtifact';
-const ARTIFACT_TAG_CLOSE = '</boltArtifact>';
-const ARTIFACT_ACTION_TAG_OPEN = '<boltAction';
-const ARTIFACT_ACTION_TAG_CLOSE = '</boltAction>';
+const ARTIFACT_TAG_OPEN = '<heraArtifact';
+const ARTIFACT_TAG_CLOSE = '</heraArtifact>';
+const ARTIFACT_ACTION_TAG_OPEN = '<heraAction';
+const ARTIFACT_ACTION_TAG_CLOSE = '</heraAction>';
+
+// Legacy Bolt tags are still accepted so conversations created before the Hera rebrand keep working.
+// The names have the same length (bolt/hera = 4), so stream offsets stay identical.
+const LEGACY_ARTIFACT_TAG_OPEN = '<boltArtifact';
+const LEGACY_ARTIFACT_TAG_CLOSE = '</boltArtifact>';
+const LEGACY_ARTIFACT_ACTION_TAG_OPEN = '<boltAction';
+const LEGACY_ARTIFACT_ACTION_TAG_CLOSE = '</boltAction>';
+
+function indexOfEither(input: string, first: string, second: string, from: number): number {
+  const firstIndex = input.indexOf(first, from);
+  const secondIndex = input.indexOf(second, from);
+
+  if (firstIndex === -1) {
+    return secondIndex;
+  }
+
+  if (secondIndex === -1) {
+    return firstIndex;
+  }
+
+  return Math.min(firstIndex, secondIndex);
+}
+
+function isArtifactOpenTag(potentialTag: string): boolean {
+  return potentialTag === ARTIFACT_TAG_OPEN || potentialTag === LEGACY_ARTIFACT_TAG_OPEN;
+}
+
+function isArtifactOpenPrefix(potentialTag: string): boolean {
+  return ARTIFACT_TAG_OPEN.startsWith(potentialTag) || LEGACY_ARTIFACT_TAG_OPEN.startsWith(potentialTag);
+}
 
 const logger = createScopedLogger('MessageParser');
 
@@ -56,7 +86,8 @@ export class StreamingMessageParser {
 
   constructor(private _options: StreamingMessageParserOptions = {}) {}
 
-  parse(messageId: string, input: string) {
+  parse(messageId: string, rawInput: string) {
+    const input = rawInput;
     let state = this.#messages.get(messageId);
 
     if (!state) {
@@ -84,7 +115,7 @@ export class StreamingMessageParser {
         }
 
         if (state.insideAction) {
-          const closeIndex = input.indexOf(ARTIFACT_ACTION_TAG_CLOSE, i);
+          const closeIndex = indexOfEither(input, ARTIFACT_ACTION_TAG_CLOSE, LEGACY_ARTIFACT_ACTION_TAG_CLOSE, i);
 
           const currentAction = state.currentAction;
 
@@ -121,8 +152,8 @@ export class StreamingMessageParser {
             break;
           }
         } else {
-          const actionOpenIndex = input.indexOf(ARTIFACT_ACTION_TAG_OPEN, i);
-          const artifactCloseIndex = input.indexOf(ARTIFACT_TAG_CLOSE, i);
+          const actionOpenIndex = indexOfEither(input, ARTIFACT_ACTION_TAG_OPEN, LEGACY_ARTIFACT_ACTION_TAG_OPEN, i);
+          const artifactCloseIndex = indexOfEither(input, ARTIFACT_TAG_CLOSE, LEGACY_ARTIFACT_TAG_CLOSE, i);
 
           if (actionOpenIndex !== -1 && (artifactCloseIndex === -1 || actionOpenIndex < artifactCloseIndex)) {
             const actionEndIndex = input.indexOf('>', actionOpenIndex);
@@ -161,7 +192,7 @@ export class StreamingMessageParser {
         while (j < input.length && potentialTag.length < ARTIFACT_TAG_OPEN.length) {
           potentialTag += input[j];
 
-          if (potentialTag === ARTIFACT_TAG_OPEN) {
+          if (isArtifactOpenTag(potentialTag)) {
             const nextChar = input[j + 1];
 
             if (nextChar && nextChar !== '>' && nextChar !== ' ') {
@@ -207,7 +238,7 @@ export class StreamingMessageParser {
             }
 
             break;
-          } else if (!ARTIFACT_TAG_OPEN.startsWith(potentialTag)) {
+          } else if (!isArtifactOpenPrefix(potentialTag)) {
             output += input.slice(i, j + 1);
             i = j + 1;
             break;
@@ -216,7 +247,7 @@ export class StreamingMessageParser {
           j++;
         }
 
-        if (j === input.length && ARTIFACT_TAG_OPEN.startsWith(potentialTag)) {
+        if (j === input.length && isArtifactOpenPrefix(potentialTag)) {
           break;
         }
       } else {
@@ -243,24 +274,32 @@ export class StreamingMessageParser {
 
     const actionType = this.#extractAttribute(actionTag, 'type') as ActionType;
 
-    const actionAttributes = {
+    const actionAttributes: Record<string, unknown> = {
       type: actionType,
       content: '',
     };
 
-    if (actionType === 'file') {
+    if (actionType === 'file' || actionType === 'delete' || actionType === 'read') {
       const filePath = this.#extractAttribute(actionTag, 'filePath') as string;
 
       if (!filePath) {
         logger.debug('File path not specified');
       }
 
-      (actionAttributes as FileAction).filePath = filePath;
+      actionAttributes.filePath = filePath;
+    } else if (actionType === 'search') {
+      const query = this.#extractAttribute(actionTag, 'query') as string;
+
+      if (!query) {
+        logger.warn('Search query not specified');
+      }
+
+      actionAttributes.query = query || '';
     } else if (actionType !== 'shell') {
       logger.warn(`Unknown action type '${actionType}'`);
     }
 
-    return actionAttributes as FileAction | ShellAction;
+    return actionAttributes as unknown as BoltAction;
   }
 
   #extractAttribute(tag: string, attributeName: string): string | undefined {
@@ -271,7 +310,7 @@ export class StreamingMessageParser {
 
 const createArtifactElement: ElementFactory = (props) => {
   const elementProps = [
-    'class="__boltArtifact__"',
+    'class="__heraArtifact__"',
     ...Object.entries(props).map(([key, value]) => {
       return `data-${camelToDashCase(key)}=${JSON.stringify(value)}`;
     }),

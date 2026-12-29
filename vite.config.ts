@@ -1,7 +1,6 @@
-import { cloudflareDevProxyVitePlugin as remixCloudflareDevProxy, vitePlugin as remixVitePlugin } from '@remix-run/dev';
+import { vitePlugin as remixVitePlugin } from '@remix-run/dev';
 import UnoCSS from 'unocss/vite';
 import { defineConfig, type ViteDevServer } from 'vite';
-import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import { optimizeCssModules } from 'vite-plugin-optimize-css-modules';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
@@ -11,15 +10,18 @@ export default defineConfig((config) => {
       target: 'esnext',
     },
     plugins: [
-      nodePolyfills({
-        include: ['path', 'buffer'],
-      }),
-      config.mode !== 'test' && remixCloudflareDevProxy(),
+      // Browser-side code imports `buffer` and `path-browserify` explicitly. Do not install
+      // global Node polyfills here: the Vite config is shared with SSR, where replacing
+      // `path`/`buffer`/`process` breaks the real Node server (and dev SSR evaluation).
       remixVitePlugin({
         future: {
           v3_fetcherPersist: true,
           v3_relativeSplatPath: true,
           v3_throwAbortReason: true,
+          // Makes `remix-serve` install undici's native fetch/Response globals instead of the
+          // legacy @remix-run/web-fetch polyfill (which lacks Response.json and has flaky
+          // keep-alive reuse that breaks back-to-back provider calls).
+          v3_singleFetch: true,
         },
       }),
       UnoCSS(),
@@ -43,7 +45,7 @@ function chrome129IssuePlugin() {
           if (version === 129) {
             res.setHeader('content-type', 'text/html');
             res.end(
-              '<body><h1>Please use Chrome Canary for testing.</h1><p>Chrome 129 has an issue with JavaScript modules & Vite local development, see <a href="https://github.com/stackblitz/bolt.new/issues/86#issuecomment-2395519258">for more information.</a></p><p><b>Note:</b> This only impacts <u>local development</u>. `pnpm run build` and `pnpm run start` will work fine in this browser.</p></body>',
+              '<body><h1>Please use Chrome Canary for testing.</h1><p>Chrome 129 has an issue with JavaScript modules & Vite local development.</p></body>',
             );
 
             return;

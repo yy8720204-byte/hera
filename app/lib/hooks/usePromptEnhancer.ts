@@ -1,7 +1,15 @@
 import { useState } from 'react';
+import { toast } from 'react-toastify';
+import { apiFetch } from '~/lib/auth';
 import { createScopedLogger } from '~/utils/logger';
 
 const logger = createScopedLogger('usePromptEnhancement');
+
+export interface EnhanceContext {
+  projectId?: string;
+  providerId?: string | null;
+  model?: string | null;
+}
 
 export function usePromptEnhancer() {
   const [enhancingPrompt, setEnhancingPrompt] = useState(false);
@@ -12,58 +20,84 @@ export function usePromptEnhancer() {
     setPromptEnhanced(false);
   };
 
-  const enhancePrompt = async (input: string, setInput: (value: string) => void) => {
+  const enhancePrompt = async (input: string, setInput: (value: string) => void, context: EnhanceContext = {}) => {
+    if (!input.trim() || enhancingPrompt) {
+      return;
+    }
+
     setEnhancingPrompt(true);
     setPromptEnhanced(false);
 
-    const response = await fetch('/api/enhancer', {
-      method: 'POST',
-      body: JSON.stringify({
-        message: input,
-      }),
-    });
-
-    const reader = response.body?.getReader();
-
     const originalInput = input;
 
-    if (reader) {
-      const decoder = new TextDecoder();
+    try {
+      const response = await apiFetch('/api/enhancer', {
+        method: 'POST',
+        body: JSON.stringify({
+          message: input,
+          projectId: context.projectId,
+          providerId: context.providerId || undefined,
+          model: context.model || undefined,
+        }),
+      });
 
-      let _input = '';
-      let _error;
+      if (!response.ok || !response.body) {
+        let message = `Could not enhance the prompt (status ${response.status}).`;
 
-      try {
-        setInput('');
+        try {
+          const data = await response.json();
 
-        while (true) {
-          const { value, done } = await reader.read();
-
-          if (done) {
-            break;
+          if (data?.error) {
+            message = data.error;
           }
-
-          _input += decoder.decode(value);
-
-          logger.trace('Set input', _input);
-
-          setInput(_input);
-        }
-      } catch (error) {
-        _error = error;
-        setInput(originalInput);
-      } finally {
-        if (_error) {
-          logger.error(_error);
+        } catch {
+          // non-JSON error
         }
 
-        setEnhancingPrompt(false);
-        setPromptEnhanced(true);
-
-        setTimeout(() => {
-          setInput(_input);
-        });
+        throw new Error(message);
       }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let enhanced = '';
+      let failed = false;
+
+      setInput('');
+
+      while (true) {
+        const { value, done } = await reader.read();
+
+        if (done) {
+          break;
+        }
+
+        enhanced += decoder.decode(value, { stream: true });
+
+        if (enhanced.trim()) {
+          setInput(enhanced);
+        }
+      }
+
+      enhanced += decoder.decode();
+
+      if (!enhanced.trim()) {
+        failed = true;
+        setInput(originalInput);
+        toast.error('The provider returned an empty enhanced prompt.');
+      } else {
+        setInput(enhanced.trim());
+        setPromptEnhanced(true);
+      }
+
+      if (failed) {
+        logger.warn('Empty enhanced prompt');
+      }
+    } catch (error) {
+      logger.error(error);
+      setInput(originalInput);
+      toast.error(error instanceof Error ? error.message : 'Could not enhance the prompt.');
+    } finally {
+      setEnhancingPrompt(false);
     }
   };
 

@@ -1,0 +1,25 @@
+Hera AI
+Copyright (c) 2026 Launchpad Labs Inc.
+
+This product is built on and adapted from the open-source Bolt.new codebase
+(https://github.com/stackblitz/bolt.new), Copyright (c) 2024 StackBlitz, Inc.,
+licensed under the MIT License. The original MIT license text is preserved in
+the root LICENSE file.
+
+Key modifications made for Hera AI:
+- Rebranded the application shell, design system and AI agent protocol from
+  "Bolt" to "Hera" (the parser still accepts legacy boltArtifact/boltAction
+  tags for backwards compatibility).
+- Replaced the Cloudflare Workers/Remix deployment with a self-hosted Node.js
+  Remix server.
+- Removed the built-in hosted AI/billing proxy and replaced it with a
+  bring-your-own-key provider layer (OpenAI, Anthropic, Google Gemini, Groq,
+  OpenRouter and Ollama) with server-side streaming and encrypted key storage.
+- Added Firebase Authentication + Firestore (Admin SDK) accounts, an admin
+  role, project persistence, usage logging, and a real ZIP export.
+- Added the Hera dashboard, provider settings, account settings, project
+  settings, usage and export pages, plus an agent log and auto-feedback loop.
+
+Third-party components retain their own licenses (see package.json and the
+licenses of the respective dependencies). WebContainers is provided by
+StackBlitz and is subject to StackBlitz's terms of use.

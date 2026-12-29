@@ -1,0 +1,239 @@
+import type { MetaFunction } from '@remix-run/node';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from '@remix-run/react';
+import type { User } from 'firebase/auth';
+import { toast } from 'react-toastify';
+import { AppShell, RequireAuth } from '~/components/layout/AppShell';
+import { apiJson } from '~/lib/auth';
+import type { ProjectRecord, PublicProvider } from '~/types/hera';
+import { formatDateTime, providerLabel } from '~/types/hera';
+
+export const meta: MetaFunction = () => [{ title: 'Projects — Hera AI' }];
+
+function DashboardContent({ user }: { user: User }) {
+  const navigate = useNavigate();
+  const [projects, setProjects] = useState<ProjectRecord[]>([]);
+  const [providers, setProviders] = useState<PublicProvider[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+
+    try {
+      const [projectsResponse, providersResponse] = await Promise.all([
+        apiJson<{ projects: ProjectRecord[] }>('/api/projects'),
+        apiJson<{ providers: PublicProvider[] }>('/api/providers'),
+      ]);
+      setProjects(projectsResponse.projects);
+      setProviders(providersResponse.providers);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Could not load your projects.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const handleCreate = async (event: FormEvent) => {
+    event.preventDefault();
+    setCreating(true);
+
+    try {
+      const response = await apiJson<{ project: ProjectRecord }>('/api/projects', {
+        method: 'POST',
+        body: JSON.stringify({ name: name.trim() || 'Untitled project', description: description.trim() }),
+      });
+      setName('');
+      setDescription('');
+      navigate(`/projects/${response.project.id}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not create the project.');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleDelete = async (project: ProjectRecord) => {
+    const confirmed = window.confirm(
+      `Delete "${project.name}"? This permanently removes its files, chat history and settings from Hera.`,
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setDeletingId(project.id);
+
+    try {
+      await apiJson(`/api/projects/${project.id}`, { method: 'DELETE' });
+      setProjects((current) => current.filter((item) => item.id !== project.id));
+      toast.success('Project deleted.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not delete the project.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  return (
+    <AppShell user={user} active="/dashboard">
+      <div className="max-w-6xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-2xl font-semibold">Projects</h1>
+            <p className="mt-1 text-sm text-hera-elements-textSecondary">Create a project, then describe what you want Hera to build.</p>
+          </div>
+          <Link
+            to="/providers"
+            className="self-start sm:self-auto inline-flex items-center gap-2 text-sm no-underline px-3.5 py-2 rounded-lg border border-hera-elements-borderColor bg-hera-elements-background-depth-2 text-hera-elements-textSecondary hover:text-hera-elements-textPrimary"
+          >
+            <span className="i-ph:plugs-connected" />
+            {providers.length === 0 ? 'Connect a provider' : `${providers.length} provider${providers.length === 1 ? '' : 's'} connected`}
+          </Link>
+        </div>
+
+        <form
+          onSubmit={handleCreate}
+          className="rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-5 mb-8"
+        >
+          <h2 className="text-sm font-semibold mb-3">New project</h2>
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_1.4fr_auto] gap-3">
+            <input
+              type="text"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={120}
+              placeholder="Project name (optional)"
+              className="px-3 py-2.5 rounded-lg bg-hera-elements-background-depth-1 border border-hera-elements-borderColor text-sm outline-none focus:border-hera-elements-borderColorActive"
+            />
+            <input
+              type="text"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              maxLength={500}
+              placeholder="Short description (optional)"
+              className="px-3 py-2.5 rounded-lg bg-hera-elements-background-depth-1 border border-hera-elements-borderColor text-sm outline-none focus:border-hera-elements-borderColorActive"
+            />
+            <button
+              type="submit"
+              disabled={creating}
+              className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-hera-elements-button-primary-background text-hera-elements-button-primary-text hover:bg-hera-elements-button-primary-backgroundHover disabled:opacity-60 cursor-pointer border-0 whitespace-nowrap"
+            >
+              {creating ? 'Creating…' : 'Create project'}
+            </button>
+          </div>
+          {providers.length === 0 && (
+            <p className="mt-3 text-xs text-hera-elements-textTertiary">
+              Tip: you can create a project now, but you&apos;ll need to connect an AI provider before Hera can build.{' '}
+              <Link to="/providers" className="text-hera-elements-item-contentAccent no-underline hover:underline">
+                Add a provider key
+              </Link>
+              .
+            </p>
+          )}
+        </form>
+
+        {loading ? (
+          <div className="py-16 flex justify-center text-hera-elements-textSecondary">
+            <div className="i-svg-spinners:90-ring-with-bg text-2xl" />
+          </div>
+        ) : loadError ? (
+          <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-5 text-sm">
+            <p className="text-red-300">{loadError}</p>
+            <button
+              type="button"
+              onClick={load}
+              className="mt-3 px-3 py-1.5 rounded-lg text-xs bg-hera-elements-button-secondary-background text-hera-elements-button-secondary-text cursor-pointer border-0"
+            >
+              Try again
+            </button>
+          </div>
+        ) : projects.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-hera-elements-borderColor p-12 text-center">
+            <div className="i-ph:folders text-4xl text-hera-elements-textTertiary mx-auto" />
+            <h3 className="mt-3 font-medium">No projects yet</h3>
+            <p className="mt-1 text-sm text-hera-elements-textSecondary">Create your first project above to start building with Hera.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {projects.map((project) => {
+              const projectProvider = providers.find((provider) => provider.id === project.providerId);
+
+              return (
+                <div
+                  key={project.id}
+                  className="rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-5 flex flex-col hover:border-hera-elements-borderColorActive transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <Link
+                      to={`/projects/${project.id}`}
+                      className="font-semibold text-base text-hera-elements-textPrimary no-underline hover:text-hera-elements-item-contentAccent break-words"
+                    >
+                      {project.name}
+                    </Link>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-hera-elements-item-backgroundActive text-hera-elements-textSecondary whitespace-nowrap">
+                      {project.fileCount} file{project.fileCount === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-sm text-hera-elements-textSecondary line-clamp-2 min-h-[2.5rem]">
+                    {project.description || 'No description yet.'}
+                  </p>
+                  <div className="mt-3 text-xs text-hera-elements-textTertiary space-y-1">
+                    <div>Updated {formatDateTime(project.updatedAt)}</div>
+                    <div>
+                      Model:{' '}
+                      {project.providerId && project.model
+                        ? `${projectProvider?.label || providerLabel(projectProvider?.provider || '')} · ${project.model}`
+                        : 'Using account default'}
+                    </div>
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-hera-elements-borderColor flex flex-wrap items-center gap-2">
+                    <Link
+                      to={`/projects/${project.id}`}
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium no-underline bg-hera-elements-button-primary-background text-hera-elements-button-primary-text hover:bg-hera-elements-button-primary-backgroundHover"
+                    >
+                      Open workspace
+                    </Link>
+                    <Link
+                      to={`/projects/${project.id}/settings`}
+                      className="px-3 py-1.5 rounded-lg text-xs no-underline border border-hera-elements-borderColor text-hera-elements-textSecondary hover:text-hera-elements-textPrimary"
+                    >
+                      Settings
+                    </Link>
+                    <Link
+                      to={`/projects/${project.id}/deploy`}
+                      className="px-3 py-1.5 rounded-lg text-xs no-underline border border-hera-elements-borderColor text-hera-elements-textSecondary hover:text-hera-elements-textPrimary"
+                    >
+                      Export &amp; deploy
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(project)}
+                      disabled={deletingId === project.id}
+                      className="ml-auto px-3 py-1.5 rounded-lg text-xs bg-transparent border-0 text-hera-elements-item-contentDanger hover:bg-red-500/10 cursor-pointer disabled:opacity-50"
+                    >
+                      {deletingId === project.id ? 'Deleting…' : 'Delete'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </AppShell>
+  );
+}
+
+export default function DashboardRoute() {
+  return <RequireAuth>{(user) => <DashboardContent user={user} />}</RequireAuth>;
+}

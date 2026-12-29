@@ -1,6 +1,7 @@
 import { useStore } from '@nanostores/react';
-import type { LinksFunction } from '@remix-run/cloudflare';
+import type { LinksFunction } from '@remix-run/node';
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from '@remix-run/react';
+import { ToastContainer } from 'react-toastify';
 import tailwindReset from '@unocss/reset/tailwind-compat.css?url';
 import { themeStore } from './lib/stores/theme';
 import { stripIndents } from './utils/stripIndent';
@@ -39,17 +40,12 @@ export const links: LinksFunction = () => [
 ];
 
 const inlineThemeCode = stripIndents`
-  setTutorialKitTheme();
-
-  function setTutorialKitTheme() {
-    let theme = localStorage.getItem('bolt_theme');
-
-    if (!theme) {
-      theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-
-    document.querySelector('html')?.setAttribute('data-theme', theme);
-  }
+  (function setHeraTheme() {
+    try {
+      var theme = localStorage.getItem('hera_theme') || 'dark';
+      document.querySelector('html')?.setAttribute('data-theme', theme);
+    } catch (e) {}
+  })();
 `;
 
 export const Head = createHead(() => (
@@ -72,6 +68,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <>
       {children}
+      <ToastContainer position="bottom-right" theme="dark" newestOnTop />
       <ScrollRestoration />
       <Scripts />
     </>

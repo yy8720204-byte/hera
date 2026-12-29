@@ -1,219 +1,337 @@
 import { useStore } from '@nanostores/react';
 import type { Message } from 'ai';
 import { useChat } from 'ai/react';
-import { useAnimate } from 'framer-motion';
-import { memo, useEffect, useRef, useState } from 'react';
-import { cssTransition, toast, ToastContainer } from 'react-toastify';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'react-toastify';
+import { getFreshIdToken } from '~/lib/auth';
 import { useMessageParser, usePromptEnhancer, useShortcuts, useSnapScroll } from '~/lib/hooks';
-import { useChatHistory } from '~/lib/persistence';
 import { chatStore } from '~/lib/stores/chat';
 import { workbenchStore } from '~/lib/stores/workbench';
 import { fileModificationsToHTML } from '~/utils/diff';
-import { cubicEasingFn } from '~/utils/easings';
 import { createScopedLogger, renderLogger } from '~/utils/logger';
 import { BaseChat } from './BaseChat';
 
-const toastAnimation = cssTransition({
-  enter: 'animated fadeInRight',
-  exit: 'animated fadeOutRight',
-});
-
 const logger = createScopedLogger('Chat');
 
-export function Chat() {
-  renderLogger.trace('Chat');
+export const AGENT_FEEDBACK_PREFIX = '[HERA_AGENT_FEEDBACK]';
+const MAX_FEEDBACK_ROUNDS = 3;
 
-  const { ready, initialMessages, storeMessageHistory } = useChatHistory();
+export function isAgentFeedbackMessage(message: Pick<Message, 'role' | 'content'>): boolean {
+  return message.role === 'user' && typeof message.content === 'string' && message.content.startsWith(AGENT_FEEDBACK_PREFIX);
+}
 
-  return (
-    <>
-      {ready && <ChatImpl initialMessages={initialMessages} storeMessageHistory={storeMessageHistory} />}
-      <ToastContainer
-        closeButton={({ closeToast }) => {
-          return (
-            <button className="Toastify__close-button" onClick={closeToast}>
-              <div className="i-ph:x text-lg" />
-            </button>
-          );
-        }}
-        icon={({ type }) => {
-          /**
-           * @todo Handle more types if we need them. This may require extra color palettes.
-           */
-          switch (type) {
-            case 'success': {
-              return <div className="i-ph:check-bold text-bolt-elements-icon-success text-2xl" />;
-            }
-            case 'error': {
-              return <div className="i-ph:warning-circle-bold text-bolt-elements-icon-error text-2xl" />;
-            }
+function errorMessageFromUnknown(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error ?? '');
+  const trimmed = raw.trim();
+
+  if (!trimmed) {
+    return 'There was an error processing your request.';
+  }
+
+  // The AI SDK wraps JSON error bodies as the plain message, but tolerate JSON strings too.
+  try {
+    const parsed = JSON.parse(trimmed);
+
+    if (parsed && typeof parsed === 'object' && typeof parsed.error === 'string') {
+      return parsed.error;
+    }
+  } catch {
+    // not JSON
+  }
+
+  return trimmed;
+}
+
+export interface ChatProps {
+  projectId: string;
+  projectName?: string;
+  initialMessages: Message[];
+  providerId: string | null;
+  model: string | null;
+  aiReady: boolean;
+  storeMessageHistory: (messages: Message[]) => void | Promise<void>;
+}
+
+export const ChatImpl = memo(
+  ({ projectId, projectName, initialMessages, providerId, model, aiReady, storeMessageHistory }: ChatProps) => {
+    renderLogger.trace('Chat');
+
+    useShortcuts();
+
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const [chatStarted, setChatStarted] = useState(initialMessages.length > 0);
+    const { showChat } = useStore(chatStore);
+    const [messageRef, scrollRef] = useSnapScroll();
+
+    // Stable objects mutated before every request so useChat always sends a fresh token / body.
+    const chatHeadersRef = useRef<Record<string, string>>({});
+    const chatBodyRef = useRef<Record<string, unknown>>({
+      projectId,
+      providerId,
+      model,
+      manifest: [],
+    });
+
+    const isLoadingRef = useRef(false);
+    const isAbortedRef = useRef(false);
+    const feedbackRoundsRef = useRef(0);
+    const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const mountedRef = useRef(true);
+
+    useEffect(() => {
+      mountedRef.current = true;
+
+      return () => {
+        mountedRef.current = false;
+
+        if (feedbackTimerRef.current) {
+          clearTimeout(feedbackTimerRef.current);
+        }
+      };
+    }, []);
+
+    useEffect(() => {
+      chatBodyRef.current.projectId = projectId;
+      chatBodyRef.current.providerId = providerId;
+      chatBodyRef.current.model = model;
+    }, [projectId, providerId, model]);
+
+    // Keep the latest auth token in the headers sent by useChat.
+    useEffect(() => {
+      let cancelled = false;
+
+      const refresh = async () => {
+        try {
+          const token = await getFreshIdToken();
+          chatHeadersRef.current.Authorization = `Bearer ${token}`;
+          chatBodyRef.current = { ...chatBodyRef.current };
+        } catch (error) {
+          if (!cancelled) {
+            logger.warn('Could not refresh auth token', error);
+          }
+        }
+      };
+
+      refresh();
+
+      const interval = setInterval(refresh, 10 * 60 * 1000);
+
+      return () => {
+        cancelled = true;
+        clearInterval(interval);
+      };
+    }, []);
+
+    const fillChatBody = useCallback(() => {
+      chatBodyRef.current.projectId = projectId;
+      chatBodyRef.current.providerId = providerId;
+      chatBodyRef.current.model = model;
+      chatBodyRef.current.manifest = workbenchStore
+        .getProjectFiles()
+        .map((file) => file.path)
+        .slice(0, 600);
+    }, [projectId, providerId, model]);
+
+    const refreshAuth = useCallback(async (): Promise<boolean> => {
+      try {
+        const token = await getFreshIdToken();
+        chatHeadersRef.current.Authorization = `Bearer ${token}`;
+
+        return true;
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Your session has expired. Please sign in again.');
+
+        return false;
+      }
+    }, []);
+
+    const { messages, isLoading, input, handleInputChange, setInput, stop, append } = useChat({
+      api: '/api/chat',
+      headers: chatHeadersRef.current,
+      body: chatBodyRef.current,
+      initialMessages,
+      onError: (error) => {
+        const message = errorMessageFromUnknown(error);
+        logger.error('Request failed\n\n', error);
+        toast.error(message);
+      },
+      onFinish: (message) => {
+        logger.debug('Finished streaming');
+        isLoadingRef.current = false;
+
+        if (!isAbortedRef.current) {
+          scheduleFeedback(message.id);
+        }
+      },
+    });
+
+    useEffect(() => {
+      isLoadingRef.current = isLoading;
+    }, [isLoading]);
+
+    const scheduleFeedback = async (messageId: string) => {
+      if (feedbackTimerRef.current) {
+        clearTimeout(feedbackTimerRef.current);
+      }
+
+      feedbackTimerRef.current = setTimeout(async () => {
+        if (!mountedRef.current || isAbortedRef.current || feedbackRoundsRef.current >= MAX_FEEDBACK_ROUNDS) {
+          return;
+        }
+
+        try {
+          await workbenchStore.waitForActionsToSettle(messageId);
+
+          // Wait for useChat to finish its loading cycle before starting a follow-up request.
+          const waitStart = Date.now();
+
+          while ((isLoadingRef.current || workbenchStore.getRunner(messageId)?.hasActiveActions()) && Date.now() - waitStart < 180_000) {
+            await new Promise((resolve) => setTimeout(resolve, 150));
           }
 
-          return undefined;
-        }}
-        position="bottom-right"
-        pauseOnFocusLoss
-        transition={toastAnimation}
-      />
-    </>
-  );
-}
+          if (!mountedRef.current || isAbortedRef.current || feedbackRoundsRef.current >= MAX_FEEDBACK_ROUNDS) {
+            return;
+          }
 
-interface ChatProps {
-  initialMessages: Message[];
-  storeMessageHistory: (messages: Message[]) => Promise<void>;
-}
+          const feedback = workbenchStore.buildAgentFeedback(messageId);
 
-export const ChatImpl = memo(({ initialMessages, storeMessageHistory }: ChatProps) => {
-  useShortcuts();
+          if (!feedback) {
+            return;
+          }
 
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+          feedbackRoundsRef.current += 1;
+          fillChatBody();
 
-  const [chatStarted, setChatStarted] = useState(initialMessages.length > 0);
+          if (!chatHeadersRef.current.Authorization) {
+            await refreshAuth();
+          }
 
-  const { showChat } = useStore(chatStore);
+          logger.debug(`Sending agent feedback (round ${feedbackRoundsRef.current})`);
 
-  const [animationScope, animate] = useAnimate();
+          await append({ role: 'user', content: feedback });
+        } catch (error) {
+          logger.error('Auto-feedback failed', error);
+        }
+      }, 350);
+    };
 
-  const { messages, isLoading, input, handleInputChange, setInput, stop, append } = useChat({
-    api: '/api/chat',
-    onError: (error) => {
-      logger.error('Request failed\n\n', error);
-      toast.error('There was an error processing your request');
-    },
-    onFinish: () => {
-      logger.debug('Finished streaming');
-    },
-    initialMessages,
-  });
 
-  const { enhancingPrompt, promptEnhanced, enhancePrompt, resetEnhancer } = usePromptEnhancer();
-  const { parsedMessages, parseMessages } = useMessageParser();
+    const { enhancingPrompt, promptEnhanced, enhancePrompt, resetEnhancer } = usePromptEnhancer();
+    const { parsedMessages, parseMessages } = useMessageParser();
 
-  const TEXTAREA_MAX_HEIGHT = chatStarted ? 400 : 200;
+    const TEXTAREA_MAX_HEIGHT = chatStarted ? 400 : 200;
 
-  useEffect(() => {
-    chatStore.setKey('started', initialMessages.length > 0);
-  }, []);
+    useEffect(() => {
+      chatStore.setKey('started', initialMessages.length > 0);
+    }, []);
 
-  useEffect(() => {
-    parseMessages(messages, isLoading);
+    useEffect(() => {
+      parseMessages(messages, isLoading);
+    }, [messages, isLoading, parseMessages]);
 
-    if (messages.length > initialMessages.length) {
-      storeMessageHistory(messages).catch((error) => toast.error(error.message));
-    }
-  }, [messages, isLoading, parseMessages]);
+    // Persist the conversation whenever it changes and no stream is in flight.
+    useEffect(() => {
+      if (isLoading || messages.length === 0) {
+        return;
+      }
 
-  const scrollTextArea = () => {
-    const textarea = textareaRef.current;
+      Promise.resolve(storeMessageHistory(messages)).catch((error) => {
+        logger.error('Could not persist messages', error);
+        toast.error(error instanceof Error ? error.message : 'Could not save chat history.');
+      });
+    }, [messages, isLoading]);
 
-    if (textarea) {
-      textarea.scrollTop = textarea.scrollHeight;
-    }
-  };
+    const scrollTextArea = () => {
+      const textarea = textareaRef.current;
 
-  const abort = () => {
-    stop();
-    chatStore.setKey('aborted', true);
-    workbenchStore.abortAllActions();
-  };
+      if (textarea) {
+        textarea.scrollTop = textarea.scrollHeight;
+      }
+    };
 
-  useEffect(() => {
-    const textarea = textareaRef.current;
+    const abort = () => {
+      isAbortedRef.current = true;
 
-    if (textarea) {
-      textarea.style.height = 'auto';
+      if (feedbackTimerRef.current) {
+        clearTimeout(feedbackTimerRef.current);
+        feedbackTimerRef.current = null;
+      }
 
-      const scrollHeight = textarea.scrollHeight;
+      stop();
+      chatStore.setKey('aborted', true);
+      workbenchStore.abortAllActions();
+    };
 
-      textarea.style.height = `${Math.min(scrollHeight, TEXTAREA_MAX_HEIGHT)}px`;
-      textarea.style.overflowY = scrollHeight > TEXTAREA_MAX_HEIGHT ? 'auto' : 'hidden';
-    }
-  }, [input, textareaRef]);
+    useEffect(() => {
+      const textarea = textareaRef.current;
 
-  const runAnimation = async () => {
-    if (chatStarted) {
-      return;
-    }
+      if (textarea) {
+        textarea.style.height = 'auto';
 
-    await Promise.all([
-      animate('#examples', { opacity: 0, display: 'none' }, { duration: 0.1 }),
-      animate('#intro', { opacity: 0, flex: 1 }, { duration: 0.2, ease: cubicEasingFn }),
-    ]);
+        const scrollHeight = textarea.scrollHeight;
 
-    chatStore.setKey('started', true);
+        textarea.style.height = `${Math.min(scrollHeight, TEXTAREA_MAX_HEIGHT)}px`;
+        textarea.style.overflowY = scrollHeight > TEXTAREA_MAX_HEIGHT ? 'auto' : 'hidden';
+      }
+    }, [input, textareaRef]);
 
-    setChatStarted(true);
-  };
+    const sendMessage = async (_event: React.UIEvent, messageInput?: string) => {
+      const _input = (messageInput ?? input).trim();
 
-  const sendMessage = async (_event: React.UIEvent, messageInput?: string) => {
-    const _input = messageInput || input;
+      if (_input.length === 0 || isLoading) {
+        return;
+      }
 
-    if (_input.length === 0 || isLoading) {
-      return;
-    }
+      if (!aiReady) {
+        toast.error('Select a provider and model before sending a prompt.');
+        return;
+      }
 
-    /**
-     * @note (delm) Usually saving files shouldn't take long but it may take longer if there
-     * many unsaved files. In that case we need to block user input and show an indicator
-     * of some kind so the user is aware that something is happening. But I consider the
-     * happy case to be no unsaved files and I would expect users to save their changes
-     * before they send another message.
-     */
-    await workbenchStore.saveAllFiles();
+      if (feedbackTimerRef.current) {
+        clearTimeout(feedbackTimerRef.current);
+        feedbackTimerRef.current = null;
+      }
 
-    const fileModifications = workbenchStore.getFileModifcations();
+      await workbenchStore.saveAllFiles();
 
-    chatStore.setKey('aborted', false);
+      if (!(await refreshAuth())) {
+        return;
+      }
 
-    runAnimation();
+      fillChatBody();
 
-    if (fileModifications !== undefined) {
-      const diff = fileModificationsToHTML(fileModifications);
+      const fileModifications = workbenchStore.getFileModifcations();
 
-      /**
-       * If we have file modifications we append a new user message manually since we have to prefix
-       * the user input with the file modifications and we don't want the new user input to appear
-       * in the prompt. Using `append` is almost the same as `handleSubmit` except that we have to
-       * manually reset the input and we'd have to manually pass in file attachments. However, those
-       * aren't relevant here.
-       */
-      append({ role: 'user', content: `${diff}\n\n${_input}` });
+      isAbortedRef.current = false;
+      feedbackRoundsRef.current = 0;
+      chatStore.setKey('aborted', false);
+
+      if (!chatStarted) {
+        chatStore.setKey('started', true);
+        setChatStarted(true);
+        workbenchStore.setShowWorkbench(true);
+      }
+
+      const content =
+        fileModifications !== undefined ? `${fileModificationsToHTML(fileModifications)}\n\n${_input}` : _input;
 
       /**
        * After sending a new message we reset all modifications since the model
        * should now be aware of all the changes.
        */
-      workbenchStore.resetAllFileModifications();
-    } else {
-      append({ role: 'user', content: _input });
-    }
+      if (fileModifications !== undefined) {
+        workbenchStore.resetAllFileModifications();
+      }
 
-    setInput('');
+      setInput('');
+      resetEnhancer();
+      textareaRef.current?.blur();
 
-    resetEnhancer();
+      await append({ role: 'user', content });
+    };
 
-    textareaRef.current?.blur();
-  };
-
-  const [messageRef, scrollRef] = useSnapScroll();
-
-  return (
-    <BaseChat
-      ref={animationScope}
-      textareaRef={textareaRef}
-      input={input}
-      showChat={showChat}
-      chatStarted={chatStarted}
-      isStreaming={isLoading}
-      enhancingPrompt={enhancingPrompt}
-      promptEnhanced={promptEnhanced}
-      sendMessage={sendMessage}
-      messageRef={messageRef}
-      scrollRef={scrollRef}
-      handleInputChange={handleInputChange}
-      handleStop={abort}
-      messages={messages.map((message, i) => {
+    const visibleMessages = messages
+      .map((message, i) => {
         if (message.role === 'user') {
           return message;
         }
@@ -222,13 +340,41 @@ export const ChatImpl = memo(({ initialMessages, storeMessageHistory }: ChatProp
           ...message,
           content: parsedMessages[i] || '',
         };
-      })}
-      enhancePrompt={() => {
-        enhancePrompt(input, (input) => {
-          setInput(input);
-          scrollTextArea();
-        });
-      }}
-    />
-  );
-});
+      })
+      .filter((message) => !isAgentFeedbackMessage(message));
+
+    return (
+      <BaseChat
+        textareaRef={textareaRef}
+        input={input}
+        chatStarted={chatStarted}
+        isStreaming={isLoading}
+        enhancingPrompt={enhancingPrompt}
+        promptEnhanced={promptEnhanced}
+        sendMessage={sendMessage}
+        messageRef={messageRef}
+        scrollRef={scrollRef}
+        handleInputChange={handleInputChange}
+        handleStop={abort}
+        disabled={!aiReady}
+        projectName={projectName}
+        messages={visibleMessages}
+        enhancePrompt={() => {
+          if (!aiReady) {
+            toast.error('Select a provider and model before enhancing a prompt.');
+            return;
+          }
+
+          enhancePrompt(
+            input,
+            (value) => {
+              setInput(value);
+              scrollTextArea();
+            },
+            { projectId, providerId, model },
+          );
+        }}
+      />
+    );
+  },
+);

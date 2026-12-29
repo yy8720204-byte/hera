@@ -28,7 +28,7 @@ describe('StreamingMessageParser', () => {
       ['Foo bar <', 'Foo bar '],
       ['Foo bar <p', 'Foo bar <p'],
       [['Foo bar <', 's', 'p', 'an>some text</span>'], 'Foo bar <span>some text</span>'],
-    ])('should correctly parse chunks and strip out bolt artifacts (%#)', (input, expected) => {
+    ])('should correctly parse chunks and strip out Hera artifacts (%#)', (input, expected) => {
       runTest(input, expected);
     });
   });
@@ -38,13 +38,13 @@ describe('StreamingMessageParser', () => {
       ['Foo bar <b', 'Foo bar '],
       ['Foo bar <ba', 'Foo bar <ba'],
       ['Foo bar <bol', 'Foo bar '],
-      ['Foo bar <bolt', 'Foo bar '],
-      ['Foo bar <bolta', 'Foo bar <bolta'],
-      ['Foo bar <boltA', 'Foo bar '],
-      ['Foo bar <boltArtifacs></boltArtifact>', 'Foo bar <boltArtifacs></boltArtifact>'],
-      ['Before <oltArtfiact>foo</boltArtifact> After', 'Before <oltArtfiact>foo</boltArtifact> After'],
-      ['Before <boltArtifactt>foo</boltArtifact> After', 'Before <boltArtifactt>foo</boltArtifact> After'],
-    ])('should correctly parse chunks and strip out bolt artifacts (%#)', (input, expected) => {
+      ['Foo bar <hera', 'Foo bar '],
+      ['Foo bar <heraa', 'Foo bar <heraa'],
+      ['Foo bar <heraA', 'Foo bar '],
+      ['Foo bar <heraArtifacs></heraArtifact>', 'Foo bar <heraArtifacs></heraArtifact>'],
+      ['Before <oltArtfiact>foo</heraArtifact> After', 'Before <oltArtfiact>foo</heraArtifact> After'],
+      ['Before <heraArtifactt>foo</heraArtifact> After', 'Before <heraArtifactt>foo</heraArtifact> After'],
+    ])('should correctly parse chunks and strip out Hera artifacts (%#)', (input, expected) => {
       runTest(input, expected);
     });
   });
@@ -52,14 +52,14 @@ describe('StreamingMessageParser', () => {
   describe('valid artifacts without actions', () => {
     it.each<[string | string[], ExpectedResult | string]>([
       [
-        'Some text before <boltArtifact title="Some title" id="artifact_1">foo bar</boltArtifact> Some more text',
+        'Some text before <heraArtifact title="Some title" id="artifact_1">foo bar</heraArtifact> Some more text',
         {
           output: 'Some text before  Some more text',
           callbacks: { onArtifactOpen: 1, onArtifactClose: 1, onActionOpen: 0, onActionClose: 0 },
         },
       ],
       [
-        ['Some text before <boltArti', 'fact', ' title="Some title" id="artifact_1">foo</boltArtifact> Some more text'],
+        ['Some text before <heraArti', 'fact', ' title="Some title" id="artifact_1">foo</heraArtifact> Some more text'],
         {
           output: 'Some text before  Some more text',
           callbacks: { onArtifactOpen: 1, onArtifactClose: 1, onActionOpen: 0, onActionClose: 0 },
@@ -67,12 +67,12 @@ describe('StreamingMessageParser', () => {
       ],
       [
         [
-          'Some text before <boltArti',
+          'Some text before <heraArti',
           'fac',
           't title="Some title" id="artifact_1"',
           ' ',
           '>',
-          'foo</boltArtifact> Some more text',
+          'foo</heraArtifact> Some more text',
         ],
         {
           output: 'Some text before  Some more text',
@@ -81,11 +81,11 @@ describe('StreamingMessageParser', () => {
       ],
       [
         [
-          'Some text before <boltArti',
+          'Some text before <heraArti',
           'fact',
           ' title="Some title" id="artifact_1"',
           ' >fo',
-          'o</boltArtifact> Some more text',
+          'o</heraArtifact> Some more text',
         ],
         {
           output: 'Some text before  Some more text',
@@ -94,13 +94,13 @@ describe('StreamingMessageParser', () => {
       ],
       [
         [
-          'Some text before <boltArti',
+          'Some text before <heraArti',
           'fact tit',
           'le="Some ',
           'title" id="artifact_1">fo',
           'o',
           '<',
-          '/boltArtifact> Some more text',
+          '/heraArtifact> Some more text',
         ],
         {
           output: 'Some text before  Some more text',
@@ -109,11 +109,11 @@ describe('StreamingMessageParser', () => {
       ],
       [
         [
-          'Some text before <boltArti',
+          'Some text before <heraArti',
           'fact title="Some title" id="artif',
           'act_1">fo',
           'o<',
-          '/boltArtifact> Some more text',
+          '/heraArtifact> Some more text',
         ],
         {
           output: 'Some text before  Some more text',
@@ -121,13 +121,13 @@ describe('StreamingMessageParser', () => {
         },
       ],
       [
-        'Before <boltArtifact title="Some title" id="artifact_1">foo</boltArtifact> After',
+        'Before <heraArtifact title="Some title" id="artifact_1">foo</heraArtifact> After',
         {
           output: 'Before  After',
           callbacks: { onArtifactOpen: 1, onArtifactClose: 1, onActionOpen: 0, onActionClose: 0 },
         },
       ],
-    ])('should correctly parse chunks and strip out bolt artifacts (%#)', (input, expected) => {
+    ])('should correctly parse chunks and strip out Hera artifacts (%#)', (input, expected) => {
       runTest(input, expected);
     });
   });
@@ -135,20 +135,20 @@ describe('StreamingMessageParser', () => {
   describe('valid artifacts with actions', () => {
     it.each<[string | string[], ExpectedResult | string]>([
       [
-        'Before <boltArtifact title="Some title" id="artifact_1"><boltAction type="shell">npm install</boltAction></boltArtifact> After',
+        'Before <heraArtifact title="Some title" id="artifact_1"><heraAction type="shell">npm install</heraAction></heraArtifact> After',
         {
           output: 'Before  After',
           callbacks: { onArtifactOpen: 1, onArtifactClose: 1, onActionOpen: 1, onActionClose: 1 },
         },
       ],
       [
-        'Before <boltArtifact title="Some title" id="artifact_1"><boltAction type="shell">npm install</boltAction><boltAction type="file" filePath="index.js">some content</boltAction></boltArtifact> After',
+        'Before <heraArtifact title="Some title" id="artifact_1"><heraAction type="shell">npm install</heraAction><heraAction type="file" filePath="index.js">some content</heraAction></heraArtifact> After',
         {
           output: 'Before  After',
           callbacks: { onArtifactOpen: 1, onArtifactClose: 1, onActionOpen: 2, onActionClose: 2 },
         },
       ],
-    ])('should correctly parse chunks and strip out bolt artifacts (%#)', (input, expected) => {
+    ])('should correctly parse chunks and strip out Hera artifacts (%#)', (input, expected) => {
       runTest(input, expected);
     });
   });
@@ -205,3 +205,61 @@ function runTest(input: string | string[], outputOrExpectedResult: string | Expe
 
   expect(result).toEqual(expected.output);
 }
+
+
+describe('StreamingMessageParser Hera extensions', () => {
+  it('parses legacy bolt tags when streamed character by character', () => {
+    const seen: string[] = [];
+    const parser = new StreamingMessageParser({
+      artifactElement: () => '',
+      callbacks: {
+        onArtifactOpen: () => seen.push('artifactOpen'),
+        onArtifactClose: () => seen.push('artifactClose'),
+        onActionOpen: (data) => seen.push(`actionOpen:${data.action.type}`),
+        onActionClose: (data) => seen.push(`actionClose:${data.action.type}`),
+      },
+    });
+    const input =
+      'Before <boltArtifact title="Legacy" id="a1"><boltAction type="file" filePath="index.js">console.log(1)</boltAction></boltArtifact> After';
+    let message = '';
+    let output = '';
+
+    for (const char of input) {
+      message += char;
+      output += parser.parse('m1', message);
+    }
+
+    expect(output).toBe('Before  After');
+    expect(seen).toEqual(['artifactOpen', 'actionOpen:file', 'actionClose:file', 'artifactClose']);
+  });
+
+  it('parses delete, read and search actions with their attributes', () => {
+    const actions: Array<{ id: string; action: Record<string, unknown> }> = [];
+    const parser = new StreamingMessageParser({
+      artifactElement: () => '',
+      callbacks: {
+        onActionOpen: (data) => actions.push({ id: data.actionId, action: data.action as unknown as Record<string, unknown> }),
+        onActionClose: (data) => actions.push({ id: data.actionId, action: data.action as unknown as Record<string, unknown> }),
+      },
+    });
+    const input = [
+      '<heraArtifact title="Tools" id="a1">',
+      '<heraAction type="delete" filePath="old.txt"></heraAction>',
+      '<heraAction type="read" filePath="src/app.tsx"></heraAction>',
+      '<heraAction type="search" query="TODO"></heraAction>',
+      '<heraAction type="shell">npm run build</heraAction>',
+      '</heraArtifact>',
+    ].join('');
+
+    expect(parser.parse('m1', input)).toBe('');
+
+    expect(actions.filter((entry) => entry.action.type !== 'shell' || entry.id === '3')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ action: expect.objectContaining({ type: 'delete', filePath: 'old.txt' }) }),
+        expect.objectContaining({ action: expect.objectContaining({ type: 'read', filePath: 'src/app.tsx' }) }),
+        expect.objectContaining({ action: expect.objectContaining({ type: 'search', query: 'TODO', content: '' }) }),
+        expect.objectContaining({ action: expect.objectContaining({ type: 'shell', content: 'npm run build' }) }),
+      ]),
+    );
+  });
+});
