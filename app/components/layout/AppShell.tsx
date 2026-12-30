@@ -65,21 +65,37 @@ export function RequireAuth({ children }: { children: (user: User) => ReactNode 
   return <>{children(user)}</>;
 }
 
-const NAV_GROUPS = [
+const NAV_GROUPS: Array<{
+  title: string;
+  items: Array<{ to?: string; label: string; icon: string; soon?: boolean }>;
+}> = [
   {
     title: 'Navigation',
     items: [
       { to: '/', label: 'Home', icon: 'i-ph:house' },
-      { to: '/dashboard', label: 'All projects', icon: 'i-ph:folders' },
+      { to: '/dashboard', label: 'Projects', icon: 'i-ph:squares-four' },
+      { label: 'Starred', icon: 'i-ph:star', soon: true },
+      { label: 'Recently viewed', icon: 'i-ph:clock-counter-clockwise', soon: true },
+      { label: 'Shared with you', icon: 'i-ph:folder-shared', soon: true },
     ],
   },
   {
-    title: 'Account',
+    title: 'Workspace',
     items: [
       { to: '/skills', label: 'Skills library', icon: 'i-ph:books' },
-      { to: '/account', label: 'Settings', icon: 'i-ph:gear-six' },
-      { to: '/providers', label: 'AI providers', icon: 'i-ph:plugs-connected' },
+      { to: '/connectors', label: 'Connectors', icon: 'i-ph:plugs-connected' },
+      { to: '/providers', label: 'AI providers', icon: 'i-ph:key' },
       { to: '/usage', label: 'Usage & activity', icon: 'i-ph:chart-line-up' },
+      { to: '/account', label: 'Settings', icon: 'i-ph:gear-six' },
+      { to: '/pricing', label: 'Pricing', icon: 'i-ph:credit-card' },
+    ],
+  },
+  {
+    title: 'Resources',
+    items: [
+      { label: 'Help Center', icon: 'i-ph:question', soon: true },
+      { label: 'Release notes', icon: 'i-ph:newspaper', soon: true },
+      { label: 'Status', icon: 'i-ph:activity', soon: true },
     ],
   },
 ];
@@ -122,7 +138,22 @@ export function AppShell({
     navigate('/login', { replace: true });
   };
 
-  const renderLink = (item: { to: string; label: string; icon: string }) => (
+  const renderLink = (item: { to?: string; label: string; icon: string; soon?: boolean }) => {
+    if (item.soon || !item.to) {
+      return (
+        <div
+          key={item.label}
+          title="Coming soon"
+          className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-white/35 cursor-not-allowed"
+        >
+          <span className={`${item.icon} text-base`} />
+          <span className="flex-1">{item.label}</span>
+          <span className="text-[9px] uppercase tracking-wide text-white/30">Soon</span>
+        </div>
+      );
+    }
+
+    return (
     <NavLink
       key={item.to}
       to={item.to}
@@ -140,7 +171,8 @@ export function AppShell({
       <span className={`${item.icon} text-base text-white/70`} />
       {item.label}
     </NavLink>
-  );
+    );
+  };
 
   return (
     <div

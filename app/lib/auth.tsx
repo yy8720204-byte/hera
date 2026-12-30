@@ -48,12 +48,35 @@ export function useAuthUser(): AuthState {
   return state;
 }
 
-export async function getFreshIdToken(forceRefresh = false): Promise<string> {
+/** Waits briefly for Firebase Auth to restore the persisted session on a fresh page load. */
+async function waitForAuthUser(timeoutMs = 6000): Promise<User | null> {
   const auth = getFirebaseAuth();
-  const user = auth.currentUser;
+
+  if (auth.currentUser) {
+    return auth.currentUser;
+  }
+
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (user: User | null) => {
+      if (done) {
+        return;
+      }
+      done = true;
+      unsubscribe();
+      clearTimeout(timer);
+      resolve(user);
+    };
+    const unsubscribe = onAuthStateChanged(auth, finish, () => finish(null));
+    const timer = setTimeout(() => finish(auth.currentUser), timeoutMs);
+  });
+}
+
+export async function getFreshIdToken(forceRefresh = false): Promise<string> {
+  const user = await waitForAuthUser();
 
   if (!user) {
-    throw new Error('You are signed out. Please sign in again.');
+    throw new Error('Sign in required');
   }
 
   return user.getIdToken(forceRefresh);
@@ -97,6 +120,12 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
 
   if (response.status === 401) {
     response = await send(true);
+
+    if (response.status === 401 && typeof window !== 'undefined') {
+      // The session has actually expired or been revoked. Send the user to sign in
+      // instead of leaving them on a page that silently fails every request.
+      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+    }
   }
 
   return response;

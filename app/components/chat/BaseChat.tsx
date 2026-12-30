@@ -1,6 +1,7 @@
 import type { Message } from 'ai';
 import React, { type RefCallback } from 'react';
 import { ClientOnly } from 'remix-utils/client-only';
+import { toast } from 'react-toastify';
 import { IconButton } from '~/components/ui/IconButton';
 import { Messages } from './Messages.client';
 
@@ -119,6 +120,14 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
               disabled={disabled}
             />
             <div className="flex items-center justify-between px-3 pb-3 pt-1">
+              <button
+                type="button"
+                title="Attach file — Coming soon"
+                onClick={() => toast.info('Attach file — Coming soon')}
+                className="w-7 h-7 rounded-md bg-transparent border-0 text-white/60 hover:text-white cursor-pointer flex items-center justify-center"
+              >
+                <span className="i-ph:plus text-lg" />
+              </button>
               <ClientOnly>
                 {() => (
                   <IconButton

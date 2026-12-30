@@ -266,6 +266,16 @@ export default function Index() {
 
       {/* Hero card — deep blue gradient + prompt box, matching bolt.new */}
       <main className="relative z-10 px-3 sm:px-5 pb-16">
+        {user && (
+          <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-end gap-4 sm:gap-6 px-2 pt-4 text-xs text-white/60">
+            <span title="Coming soon" className="cursor-not-allowed opacity-50">Community (Coming soon)</span>
+            <span title="Coming soon" className="cursor-not-allowed opacity-50">Enterprise (Coming soon)</span>
+            <Link to="/?template=website" className="hover:text-white no-underline">Templates</Link>
+            <Link to="/skills" className="hover:text-white no-underline">Resources</Link>
+            <span title="Coming soon" className="cursor-not-allowed opacity-50">Careers (Coming soon)</span>
+            <Link to="/pricing" className="hover:text-white no-underline">Pricing</Link>
+          </div>
+        )}
         <section
           className="max-w-[1400px] mx-auto rounded-2xl border border-[#1f1f1f] px-4 sm:px-8 pt-12 sm:pt-20 pb-14 overflow-hidden relative"
           style={{
@@ -292,7 +302,7 @@ export default function Index() {
                 onChange={(event) => setPrompt(event.target.value)}
                 onKeyDown={handleKeyDown}
                 rows={3}
-                placeholder="Let's build a prototype..."
+                placeholder="Let's build a"
                 className="w-full bg-transparent border-0 outline-none resize-none text-lg sm:text-xl text-white placeholder:text-[#8e8e93] px-1"
               />
               <div className="flex items-center gap-3 mt-2">
@@ -319,7 +329,7 @@ export default function Index() {
                   type="button"
                   aria-label="Voice input is not available in this build"
                   title="Voice input is not available in this build"
-                  onClick={() => toast.info('Voice input is not available in this build. Type your idea instead.')}
+                  onClick={() => toast.info('Voice input — Coming soon. Type your idea instead.')}
                   className="w-10 h-10 rounded-full bg-transparent border-0 text-white/60 cursor-pointer flex items-center justify-center text-lg"
                 >
                   <span className="i-ph:microphone text-lg" />

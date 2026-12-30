@@ -472,6 +472,14 @@ function WorkspaceContent({ user }: { user: User }) {
             >
               Export
             </Link>
+            <button
+              type="button"
+              disabled
+              title="Hosting deployment — Coming soon (ZIP export is available)"
+              className="hidden sm:inline-flex text-xs px-2.5 py-1.5 rounded-lg border border-hera-elements-borderColor bg-transparent text-white/35 cursor-not-allowed whitespace-nowrap"
+            >
+              Deploy · Soon
+            </button>
           </div>
         </div>
 

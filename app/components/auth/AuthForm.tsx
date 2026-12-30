@@ -50,7 +50,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const redirectTo = (location.state as { from?: string } | null)?.from || '/dashboard';
+  const nextParam = new URLSearchParams(location.search).get('next');
+  const redirectTo = nextParam || (location.state as { from?: string } | null)?.from || '/dashboard';
 
   useEffect(() => {
     if (!loading && user) {

@@ -10,6 +10,7 @@ const GROUPS: Array<{ title: string; items: Array<{ to: string; label: string; i
     items: [
       { to: '/account', label: 'General', icon: 'i-ph:gear-six' },
       { to: '/providers', label: 'Applications', icon: 'i-ph:key' },
+      { to: '/connectors', label: 'Connectors', icon: 'i-ph:plugs-connected' },
       { to: '/usage', label: 'Usage & activity', icon: 'i-ph:chart-line-up' },
       { to: '/skills', label: 'Skills library', icon: 'i-ph:books' },
     ],
