@@ -2,6 +2,7 @@ import type { MetaFunction } from '@remix-run/node';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { formatDateTime, type ProjectRecord } from '~/types/hera';
 import { AppShell } from '~/components/layout/AppShell';
+import { SiteFooter } from '~/components/layout/SiteFooter';
 import { Link, useNavigate } from '@remix-run/react';
 import { toast } from 'react-toastify';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -108,6 +109,19 @@ export default function Index() {
   const navigate = useNavigate();
   const { user } = useAuthUser();
   const [prompt, setPrompt] = useState('');
+
+  useEffect(() => {
+    const template = new URLSearchParams(window.location.search).get('template');
+    const presets: Record<string, string> = {
+      website: 'Build a responsive marketing website with a hero section, features and a contact form',
+      prototype: 'Build an interactive prototype of my product idea with realistic sample data',
+    };
+
+    if (template && presets[template]) {
+      setPrompt(presets[template]);
+      textareaRef.current?.focus();
+    }
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [showGetStarted, setShowGetStarted] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -500,12 +514,7 @@ export default function Index() {
         </section>
       </main>
 
-      <footer className="relative z-10 border-t border-[#1f1f1f]">
-        <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/40">
-          <span>© {new Date().getFullYear()} Launchpad Labs Inc. Hera AI.</span>
-          <span>Built on the MIT-licensed Bolt.new core by StackBlitz. See NOTICE for attribution.</span>
-        </div>
-      </footer>
+      <SiteFooter brandInHeader />
 
       {/* Get Started modal (Bolt-style) */}
       <AnimatePresence>

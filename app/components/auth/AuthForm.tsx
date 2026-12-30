@@ -9,6 +9,7 @@ import {
 import { firebaseConfigured, getFirebaseAuth } from '~/lib/firebase';
 import { apiJson, useAuthUser } from '~/lib/auth';
 import { ContinueWithGoogleButton } from './GoogleButton';
+import { SiteFooter } from '~/components/layout/SiteFooter';
 
 type Mode = 'login' | 'signup';
 
@@ -238,6 +239,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           </div>
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }

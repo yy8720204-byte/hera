@@ -1,6 +1,7 @@
 import type { MetaFunction } from '@remix-run/node';
 import { Link } from '@remix-run/react';
 import { HeraBrand } from '~/components/layout/AppShell';
+import { SiteFooter } from '~/components/layout/SiteFooter';
 
 export const meta: MetaFunction = () => [{ title: 'Pricing — Hera AI' }];
 
@@ -113,12 +114,7 @@ export default function PricingRoute() {
         </div>
       </main>
 
-      <footer className="border-t border-[#292929]">
-        <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#A1A1AA]">
-          <span>© {new Date().getFullYear()} Launchpad Labs Inc. Hera AI.</span>
-          <span>Built on the MIT-licensed Bolt.new core by StackBlitz. See NOTICE.</span>
-        </div>
-      </footer>
+      <SiteFooter brandInHeader />
     </div>
   );
 }
