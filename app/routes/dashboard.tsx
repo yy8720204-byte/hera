@@ -141,13 +141,13 @@ function DashboardContent({ user }: { user: User }) {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search for a project"
-              className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#141417] border border-[#2a2a2e] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#0090ff]"
+              className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#151515] border border-[#292929] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#168BFF]"
             />
           </div>
           <select
             value={sort}
             onChange={(event) => setSort(event.target.value as 'updated' | 'created' | 'name')}
-            className="h-9 px-3 rounded-lg bg-[#141417] border border-[#2a2a2e] text-sm text-white/80 outline-none focus:border-[#0090ff]"
+            className="h-9 px-3 rounded-lg bg-[#151515] border border-[#292929] text-sm text-white/80 outline-none focus:border-[#168BFF]"
           >
             <option value="updated">Last edited</option>
             <option value="created">Date created</option>
@@ -156,7 +156,7 @@ function DashboardContent({ user }: { user: User }) {
           <button
             type="button"
             onClick={() => setShowCreate((current) => !current)}
-            className="h-9 px-4 rounded-lg bg-[#0090ff] hover:bg-[#1ca0ff] text-white text-xs font-semibold tracking-wide border-0 cursor-pointer whitespace-nowrap"
+            className="h-9 px-4 rounded-lg bg-[#168BFF] hover:bg-[#0B63F6] text-white text-xs font-semibold tracking-wide border-0 cursor-pointer whitespace-nowrap"
           >
             CREATE PROJECT
           </button>
@@ -165,7 +165,7 @@ function DashboardContent({ user }: { user: User }) {
         {showCreate && (
           <form
             onSubmit={handleCreate}
-            className="mt-5 rounded-xl border border-[#2a2a2e] bg-[#141417] p-5"
+            className="mt-5 rounded-xl border border-[#292929] bg-[#151515] p-5"
           >
             <h2 className="text-sm font-semibold text-white mb-3">New project</h2>
             <div className="grid grid-cols-1 md:grid-cols-[1fr_1.4fr_auto] gap-3">
@@ -175,7 +175,7 @@ function DashboardContent({ user }: { user: User }) {
                 onChange={(event) => setName(event.target.value)}
                 maxLength={120}
                 placeholder="Project name (optional)"
-                className="px-3 py-2.5 rounded-lg bg-[#0f0f11] border border-[#2a2a2e] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#0090ff]"
+                className="px-3 py-2.5 rounded-lg bg-[#0f0f11] border border-[#292929] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#168BFF]"
               />
               <input
                 type="text"
@@ -183,12 +183,12 @@ function DashboardContent({ user }: { user: User }) {
                 onChange={(event) => setDescription(event.target.value)}
                 maxLength={500}
                 placeholder="Short description (optional)"
-                className="px-3 py-2.5 rounded-lg bg-[#0f0f11] border border-[#2a2a2e] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#0090ff]"
+                className="px-3 py-2.5 rounded-lg bg-[#0f0f11] border border-[#292929] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#168BFF]"
               />
               <button
                 type="submit"
                 disabled={creating}
-                className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-[#0090ff] hover:bg-[#1ca0ff] text-white disabled:opacity-60 cursor-pointer border-0 whitespace-nowrap"
+                className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-[#168BFF] hover:bg-[#0B63F6] text-white disabled:opacity-60 cursor-pointer border-0 whitespace-nowrap"
               >
                 {creating ? 'Creating…' : 'Create project'}
               </button>
@@ -196,7 +196,7 @@ function DashboardContent({ user }: { user: User }) {
             {providers.length === 0 && (
               <p className="mt-3 text-xs text-white/40">
                 Tip: you can create a project now, but you&apos;ll need to connect an AI provider before Hera can build.{' '}
-                <Link to="/providers" className="text-[#38bdf8] no-underline hover:underline">
+                <Link to="/providers" className="text-[#168BFF] no-underline hover:underline">
                   Add a provider key
                 </Link>
                 .
@@ -215,7 +215,7 @@ function DashboardContent({ user }: { user: User }) {
             <button
               type="button"
               onClick={load}
-              className="mt-3 px-3 py-1.5 rounded-lg text-xs bg-[#1b1b1b] text-white cursor-pointer border-0"
+              className="mt-3 px-3 py-1.5 rounded-lg text-xs bg-[#151515] text-white cursor-pointer border-0"
             >
               Try again
             </button>
@@ -226,7 +226,7 @@ function DashboardContent({ user }: { user: User }) {
               {[1, 2].map((placeholder) => (
                 <div
                   key={placeholder}
-                  className="h-52 rounded-xl border border-[#222226] bg-gradient-to-br from-[#17171b] to-[#101013]"
+                  className="h-52 rounded-xl border border-[#292929] bg-gradient-to-br from-[#17171b] to-[#101013]"
                 />
               ))}
             </div>
@@ -235,7 +235,7 @@ function DashboardContent({ user }: { user: User }) {
               <button
                 type="button"
                 onClick={() => setShowCreate(true)}
-                className="mt-4 px-5 py-2.5 rounded-lg bg-[#0090ff] hover:bg-[#1ca0ff] text-white text-sm font-medium border-0 cursor-pointer"
+                className="mt-4 px-5 py-2.5 rounded-lg bg-[#168BFF] hover:bg-[#0B63F6] text-white text-sm font-medium border-0 cursor-pointer"
               >
                 Create your first project
               </button>
@@ -249,16 +249,16 @@ function DashboardContent({ user }: { user: User }) {
               return (
                 <div
                   key={project.id}
-                  className="rounded-xl border border-[#2a2a2e] bg-[#141417] p-5 flex flex-col hover:border-[#0090ff]/60 transition-colors"
+                  className="rounded-xl border border-[#292929] bg-[#151515] p-5 flex flex-col hover:border-[#168BFF]/60 transition-colors"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <Link
                       to={`/projects/${project.id}`}
-                      className="font-semibold text-base text-white no-underline hover:text-[#38bdf8] break-words"
+                      className="font-semibold text-base text-white no-underline hover:text-[#168BFF] break-words"
                     >
                       {project.name}
                     </Link>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#222226] text-white/60 whitespace-nowrap">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#292929] text-white/60 whitespace-nowrap">
                       {project.fileCount} file{project.fileCount === 1 ? '' : 's'}
                     </span>
                   </div>
@@ -277,19 +277,19 @@ function DashboardContent({ user }: { user: User }) {
                   <div className="mt-4 pt-4 border-t border-[#26262a] flex flex-wrap items-center gap-2">
                     <Link
                       to={`/projects/${project.id}`}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium no-underline bg-[#0090ff] hover:bg-[#1ca0ff] text-white"
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium no-underline bg-[#168BFF] hover:bg-[#0B63F6] text-white"
                     >
                       Open workspace
                     </Link>
                     <Link
                       to={`/projects/${project.id}/settings`}
-                      className="px-3 py-1.5 rounded-lg text-xs no-underline border border-[#333338] text-white/70 hover:text-white"
+                      className="px-3 py-1.5 rounded-lg text-xs no-underline border border-[#292929] text-white/70 hover:text-white"
                     >
                       Settings
                     </Link>
                     <Link
                       to={`/projects/${project.id}/deploy`}
-                      className="px-3 py-1.5 rounded-lg text-xs no-underline border border-[#333338] text-white/70 hover:text-white"
+                      className="px-3 py-1.5 rounded-lg text-xs no-underline border border-[#292929] text-white/70 hover:text-white"
                     >
                       Export &amp; deploy
                     </Link>

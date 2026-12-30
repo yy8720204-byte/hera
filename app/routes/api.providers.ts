@@ -4,6 +4,7 @@ import { HttpError, jsonOk, logServerError, readJson, withUser } from '~/lib/.se
 import {
   deleteProvider,
   getProfile,
+  getSystemSettings,
   getProviderSecret,
   listProviders,
   saveProvider,
@@ -56,6 +57,16 @@ export async function action({ request }: ActionFunctionArgs) {
 
     try {
       if (body.intent === 'save') {
+        const system = await getSystemSettings();
+
+        if (system.maintenanceMode) {
+          throw new HttpError(503, 'Hera is in maintenance mode. Provider changes are temporarily disabled.');
+        }
+
+        if (!system.enabledProviders.includes(body.provider)) {
+          throw new HttpError(403, `${body.provider} is disabled by the administrator.`);
+        }
+
         if (!process.env.HERA_ENCRYPTION_KEY) {
           throw new HttpError(500, 'Server encryption key (HERA_ENCRYPTION_KEY) is not configured. Provider keys cannot be stored safely.');
         }

@@ -15,9 +15,9 @@ export function HeraBrand({ compact = false }: { compact?: boolean }) {
 
 export function FullPageLoader({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center gap-3 bg-[#0a0a0a] text-white/60">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center gap-3 bg-[#050505] text-white/60">
       <img src="/hera-mark.svg" alt="" className="w-10 h-12 mb-1" />
-      <div className="i-svg-spinners:90-ring-with-bg text-2xl text-[#0090ff]" />
+      <div className="i-svg-spinners:90-ring-with-bg text-2xl text-[#168BFF]" />
       <div className="text-sm">{label}</div>
     </div>
   );
@@ -25,8 +25,8 @@ export function FullPageLoader({ label = 'Loading…' }: { label?: string }) {
 
 function FirebaseNotConfigured() {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#0a0a0a] p-6">
-      <div className="max-w-lg w-full rounded-2xl border border-[#262626] bg-[#141414] p-8">
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#050505] p-6">
+      <div className="max-w-lg w-full rounded-2xl border border-[#292929] bg-[#151515] p-8">
         <HeraBrand />
         <h1 className="mt-6 text-xl font-semibold text-white">Firebase is not configured</h1>
         <p className="mt-2 text-sm text-white/60 leading-relaxed">
@@ -34,7 +34,7 @@ function FirebaseNotConfigured() {
           <code className="kdb">.env</code>, then set your Firebase web config and server service account variables and restart the
           server.
         </p>
-        <pre className="mt-4 text-xs bg-[#1b1b1b] text-white/80 rounded-lg p-4 overflow-x-auto">{`VITE_FIREBASE_API_KEY=...
+        <pre className="mt-4 text-xs bg-[#151515] text-white/80 rounded-lg p-4 overflow-x-auto">{`VITE_FIREBASE_API_KEY=...
 VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
 VITE_FIREBASE_PROJECT_ID=your-project
 VITE_FIREBASE_APP_ID=...
@@ -76,6 +76,7 @@ const NAV_GROUPS = [
   {
     title: 'Account',
     items: [
+      { to: '/skills', label: 'Skills library', icon: 'i-ph:books' },
       { to: '/account', label: 'Settings', icon: 'i-ph:gear-six' },
       { to: '/providers', label: 'AI providers', icon: 'i-ph:plugs-connected' },
       { to: '/usage', label: 'Usage & activity', icon: 'i-ph:chart-line-up' },
@@ -131,7 +132,7 @@ export function AppShell({
         classNames(
           'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm no-underline transition-colors',
           isActive || active === item.to
-            ? 'bg-[#1e1e22] text-white font-medium'
+            ? 'bg-[#101010] text-white font-medium'
             : 'text-white/70 hover:text-white hover:bg-white/5',
         )
       }
@@ -144,7 +145,7 @@ export function AppShell({
   return (
     <div
       className={classNames(
-        'w-full flex bg-[#0a0a0a] text-white',
+        'w-full flex bg-[#050505] text-white',
         fullHeight ? 'h-screen overflow-hidden' : 'min-h-screen',
       )}
     >
@@ -156,7 +157,7 @@ export function AppShell({
       {/* Bolt-style left sidebar */}
       <aside
         className={classNames(
-          'fixed lg:static inset-y-0 left-0 z-50 w-[224px] shrink-0 bg-[#0d0d10] border-r border-[#1e1e22] flex flex-col justify-between transition-transform duration-200',
+          'fixed lg:static inset-y-0 left-0 z-50 w-[224px] shrink-0 bg-[#101010] border-r border-[#101010] flex flex-col justify-between transition-transform duration-200',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
         )}
       >
@@ -187,7 +188,7 @@ export function AppShell({
             </div>
           )}
 
-          <div className="pt-3 border-t border-[#1e1e22]">
+          <div className="pt-3 border-t border-[#101010]">
             <div className="text-[11px] text-white/40 px-3 truncate" title={user.email || ''}>
               {user.email}
             </div>
@@ -222,7 +223,7 @@ export function AppShell({
             </p>
             <Link
               to="/providers"
-              className="mt-3 block w-full text-center py-1.5 rounded-lg bg-white text-[#0a0a0a] text-[11px] font-semibold no-underline hover:bg-white/90"
+              className="mt-3 block w-full text-center py-1.5 rounded-lg bg-white text-[#050505] text-[11px] font-semibold no-underline hover:bg-white/90"
             >
               Add provider
             </Link>
@@ -232,7 +233,7 @@ export function AppShell({
 
       {/* Main content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <div className="lg:hidden h-12 shrink-0 border-b border-[#1e1e22] flex items-center px-4 gap-3">
+        <div className="lg:hidden h-12 shrink-0 border-b border-[#101010] flex items-center px-4 gap-3">
           <button
             type="button"
             aria-label="Open sidebar"

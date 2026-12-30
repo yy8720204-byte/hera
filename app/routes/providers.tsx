@@ -28,6 +28,7 @@ function ProvidersContent({ user }: { user: User }) {
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedModels, setSelectedModels] = useState<Record<string, string>>({});
+  const [connectionStatus, setConnectionStatus] = useState<Record<string, 'checking' | 'connected' | 'invalid' | 'failed'>>({});
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editKey, setEditKey] = useState('');
@@ -198,6 +199,24 @@ function ProvidersContent({ user }: { user: User }) {
     }
   };
 
+  const testConnection = async (provider: PublicProvider) => {
+    setConnectionStatus((current) => ({ ...current, [provider.id]: 'checking' }));
+
+    try {
+      await apiJson<{ models: string[] }>('/api/providers', {
+        method: 'POST',
+        body: JSON.stringify({ intent: 'fetchModels', providerId: provider.id }),
+      });
+      setConnectionStatus((current) => ({ ...current, [provider.id]: 'connected' }));
+      toast.success(`${provider.label} connection verified.`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      const status = /rejected the API key|API key/i.test(message) ? 'invalid' : 'failed';
+      setConnectionStatus((current) => ({ ...current, [provider.id]: status }));
+      toast.error(message || 'Connection test failed.');
+    }
+  };
+
   return (
     <SettingsShell user={user} active="/providers">
       <div className="max-w-4xl mx-auto">
@@ -218,7 +237,7 @@ function ProvidersContent({ user }: { user: User }) {
         <div className="mt-8">
           <h2 className="text-base font-semibold">Integrations</h2>
           <p className="mt-1 text-xs text-white/45">Connect the AI providers you already use. Each key is encrypted on your server.</p>
-          <div className="mt-4 overflow-hidden rounded-xl border border-[#2a2a2e] bg-[#141417] divide-y divide-[#26262a]">
+          <div className="mt-4 overflow-hidden rounded-xl border border-[#292929] bg-[#151515] divide-y divide-[#26262a]">
             {[
               { kind: 'openai' as const, icon: 'i-ph:sparkle', name: 'OpenAI', desc: 'Connect your OpenAI API key to use GPT models.' },
               { kind: 'anthropic' as const, icon: 'i-ph:brain', name: 'Anthropic', desc: 'Connect Claude models with your Anthropic API key.' },
@@ -227,7 +246,7 @@ function ProvidersContent({ user }: { user: User }) {
             ].map((item) => (
               <div key={item.kind} className="flex flex-col sm:flex-row sm:items-center gap-3 p-4">
                 <div className="flex items-start gap-3 flex-1">
-                  <span className="w-9 h-9 rounded-lg bg-[#1e1e22] flex items-center justify-center text-[#38bdf8] text-lg shrink-0">
+                  <span className="w-9 h-9 rounded-lg bg-[#101010] flex items-center justify-center text-[#168BFF] text-lg shrink-0">
                     <span className={item.icon} />
                   </span>
                   <div>
@@ -241,7 +260,7 @@ function ProvidersContent({ user }: { user: User }) {
                     setProviderKind(item.kind);
                     document.getElementById('connect-provider-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }}
-                  className="self-start sm:self-center px-4 py-1.5 rounded-lg border border-[#38383d] bg-[#1b1b1b] hover:border-white/40 text-xs text-white cursor-pointer"
+                  className="self-start sm:self-center px-4 py-1.5 rounded-lg border border-[#292929] bg-[#151515] hover:border-white/40 text-xs text-white cursor-pointer"
                 >
                   Connect
                 </button>
@@ -360,6 +379,27 @@ function ProvidersContent({ user }: { user: User }) {
                               Default
                             </span>
                           )}
+                          {(() => {
+                            const status = connectionStatus[provider.id] || 'connected';
+                            const labels: Record<string, string> = {
+                              connected: 'Connected',
+                              invalid: 'Invalid API key',
+                              failed: 'Connection failed',
+                              checking: 'Checking connection',
+                            };
+                            const colors: Record<string, string> = {
+                              connected: 'bg-green-500/15 text-green-300',
+                              invalid: 'bg-red-500/15 text-red-300',
+                              failed: 'bg-amber-500/15 text-amber-300',
+                              checking: 'bg-blue-500/15 text-blue-300',
+                            };
+
+                            return (
+                              <span className={`text-[11px] px-2 py-0.5 rounded-full ${colors[status]}`}>
+                                {labels[status]}
+                              </span>
+                            );
+                          })()}
                         </div>
                         <div className="mt-1.5 text-xs text-hera-elements-textTertiary font-mono">
                           {provider.provider === 'ollama'
@@ -377,6 +417,14 @@ function ProvidersContent({ user }: { user: User }) {
                           className="px-3 py-1.5 rounded-lg text-xs border border-hera-elements-borderColor bg-transparent text-hera-elements-textSecondary hover:text-hera-elements-textPrimary cursor-pointer disabled:opacity-50"
                         >
                           {isEditing ? 'Cancel edit' : 'Edit'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => testConnection(provider)}
+                          disabled={isBusy || connectionStatus[provider.id] === 'checking'}
+                          className="px-3 py-1.5 rounded-lg text-xs border border-[#168BFF]/60 bg-[#168BFF]/10 text-[#168BFF] hover:bg-[#168BFF]/20 cursor-pointer disabled:opacity-50"
+                        >
+                          {connectionStatus[provider.id] === 'checking' ? 'Testing…' : 'Test connection'}
                         </button>
                         <button
                           type="button"

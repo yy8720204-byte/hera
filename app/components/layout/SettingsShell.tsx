@@ -11,6 +11,7 @@ const GROUPS: Array<{ title: string; items: Array<{ to: string; label: string; i
       { to: '/account', label: 'General', icon: 'i-ph:gear-six' },
       { to: '/providers', label: 'Applications', icon: 'i-ph:key' },
       { to: '/usage', label: 'Usage & activity', icon: 'i-ph:chart-line-up' },
+      { to: '/skills', label: 'Skills library', icon: 'i-ph:books' },
     ],
   },
   {
@@ -34,7 +35,7 @@ export function SettingsShell({
   return (
     <AppShell user={user} active={active} padded={false}>
       <div className="min-h-full flex flex-col md:flex-row">
-        <aside className="w-full md:w-52 shrink-0 border-b md:border-b-0 md:border-r border-[#1e1e22] bg-[#0d0d10] p-4">
+        <aside className="w-full md:w-52 shrink-0 border-b md:border-b-0 md:border-r border-[#101010] bg-[#101010] p-4">
           <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-xs text-white/50 hover:text-white no-underline mb-5">
             <span className="i-ph:arrow-left" /> Back to apps
           </Link>
@@ -53,7 +54,7 @@ export function SettingsShell({
                           classNames(
                             'flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs whitespace-nowrap no-underline transition-colors',
                             isActive || active === item.to
-                              ? 'bg-[#1e1e22] text-white border border-[#0090ff]/60'
+                              ? 'bg-[#101010] text-white border border-[#168BFF]/60'
                               : 'text-white/60 hover:text-white hover:bg-white/5 border border-transparent',
                           )
                         }

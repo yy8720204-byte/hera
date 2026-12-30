@@ -124,7 +124,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const isSignup = mode === 'signup';
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-[#0a0a0a] text-white">
+    <div className="min-h-screen w-full flex flex-col bg-[#050505] text-white">
       <header className="relative z-10 max-w-[1400px] w-full mx-auto flex items-center justify-between px-4 sm:px-6 h-16">
         <Link to="/" className="flex items-center gap-2 no-underline text-white">
           <img src="/hera-mark.svg" alt="" className="w-7 h-8" />
@@ -139,7 +139,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md rounded-2xl border border-[#2a2a2e] bg-[#141414] p-7 sm:p-9 shadow-2xl">
+        <div className="w-full max-w-md rounded-2xl border border-[#292929] bg-[#151515] p-7 sm:p-9 shadow-2xl">
           <img src="/hera-logo.svg" alt="Hera" className="mx-auto w-24 h-auto" />
           <p className="mt-7 text-center text-base text-white/80 leading-relaxed">
             {isSignup
@@ -151,9 +151,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
             <ContinueWithGoogleButton />
           </div>
           <div className="my-5 flex items-center gap-3 text-xs text-white/35">
-            <span className="h-px flex-1 bg-[#2a2a2e]" />
+            <span className="h-px flex-1 bg-[#292929]" />
             or
-            <span className="h-px flex-1 bg-[#2a2a2e]" />
+            <span className="h-px flex-1 bg-[#292929]" />
           </div>
           <form onSubmit={handleSubmit} className="space-y-3">
             {isSignup && (
@@ -163,7 +163,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                 onChange={(event) => setDisplayName(event.target.value)}
                 autoComplete="name"
                 maxLength={80}
-                className="w-full px-4 py-3 rounded-xl border border-[#38383d] bg-[#1b1b1b] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#0090ff]"
+                className="w-full px-4 py-3 rounded-xl border border-[#292929] bg-[#151515] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#168BFF]"
                 placeholder="Display name (optional)"
               />
             )}
@@ -173,7 +173,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               autoComplete="email"
-              className="w-full px-4 py-3 rounded-xl border border-[#38383d] bg-[#1b1b1b] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#0090ff]"
+              className="w-full px-4 py-3 rounded-xl border border-[#292929] bg-[#151515] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#168BFF]"
               placeholder="Email address"
             />
             <input
@@ -183,7 +183,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               autoComplete={isSignup ? 'new-password' : 'current-password'}
-              className="w-full px-4 py-3 rounded-xl border border-[#38383d] bg-[#1b1b1b] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#0090ff]"
+              className="w-full px-4 py-3 rounded-xl border border-[#292929] bg-[#151515] text-sm text-white placeholder:text-white/40 outline-none focus:border-[#168BFF]"
               placeholder={isSignup ? 'Password (at least 6 characters)' : 'Password'}
             />
 
@@ -199,7 +199,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-xl text-sm font-medium bg-[#0090ff] hover:bg-[#1ca0ff] text-white border-0 cursor-pointer disabled:opacity-60"
+              className="w-full py-3 rounded-xl text-sm font-medium bg-[#168BFF] hover:bg-[#0B63F6] text-white border-0 cursor-pointer disabled:opacity-60"
             >
               {submitting
                 ? 'Please wait…'
@@ -223,14 +223,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
             {isSignup ? (
               <>
                 Already have an account?{' '}
-                <Link to="/login" className="text-[#38bdf8] no-underline hover:underline">
+                <Link to="/login" className="text-[#168BFF] no-underline hover:underline">
                   Sign in
                 </Link>
               </>
             ) : (
               <>
                 New to Hera?{' '}
-                <Link to="/signup" className="text-[#38bdf8] no-underline hover:underline">
+                <Link to="/signup" className="text-[#168BFF] no-underline hover:underline">
                   Get Started
                 </Link>
               </>

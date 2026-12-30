@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs } from '@remix-run/node';
 import { z } from 'zod';
 import { HttpError, logServerError, readJson, withUser } from '~/lib/.server/http.server';
-import { addUsageLog, getProfile, getProject, getProviderSecret } from '~/lib/.server/data.server';
+import { addUsageLog, getProfile, getProject, getProviderSecret, getSystemSettings } from '~/lib/.server/data.server';
 import {
   buildSystemPrompt,
   resolveProjectManifest,
@@ -49,6 +49,12 @@ export async function action({ request }: ActionFunctionArgs) {
   return withUser(request, async (user) => {
     enforceRateLimit(user.uid, 'chat', 20);
 
+    const systemSettings = await getSystemSettings();
+
+    if (systemSettings.maintenanceMode) {
+      throw new HttpError(503, 'Hera is in maintenance mode. AI generation is temporarily disabled.');
+    }
+
     const parsedBody = chatRequestSchema.safeParse(await readJson(request));
 
     if (!parsedBody.success) {
@@ -72,6 +78,10 @@ export async function action({ request }: ActionFunctionArgs) {
     }
 
     const creds = await getProviderSecret(user.uid, providerId);
+
+    if (!systemSettings.enabledProviders.includes(creds.provider)) {
+      throw new HttpError(403, 'This AI provider is disabled by the administrator.');
+    }
     const manifestContext = await resolveProjectManifest(user.uid, body.projectId, project.name, body.manifest);
     const system = buildSystemPrompt(manifestContext);
 

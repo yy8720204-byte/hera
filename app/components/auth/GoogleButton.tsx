@@ -63,7 +63,7 @@ export function ContinueWithGoogleButton({ label = 'Continue with Google' }: { l
         type="button"
         onClick={handleClick}
         disabled={busy}
-        className="w-full py-3 rounded-xl border border-[#38383d] bg-[#1b1b1b] hover:border-white/40 text-white text-sm font-medium flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+        className="w-full py-3 rounded-xl border border-[#292929] bg-[#151515] hover:border-white/40 text-white text-sm font-medium flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
       >
         <GoogleMark />
         {busy ? 'Opening Google…' : label}

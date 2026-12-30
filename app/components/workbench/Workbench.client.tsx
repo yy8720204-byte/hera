@@ -142,7 +142,7 @@ export const Workbench = memo(({ chatStarted, isStreaming }: WorkspaceProps) => 
         />
       </div>
       {!sandboxAvailable && (
-        <div className="px-3 py-2 text-xs border-b border-[#3b2f12] bg-[#241c0b] text-amber-200/90 shrink-0">
+        <div className="px-3 py-2 text-xs border-b border-[#292929] bg-[#151515] text-amber-200/90 shrink-0">
           Sandbox unavailable on this device — live preview and terminal are disabled. Code, chat, file saving and ZIP export still work.
         </div>
       )}

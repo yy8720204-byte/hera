@@ -47,6 +47,7 @@ export interface UserProfile {
   createdAt?: string;
   updatedAt?: string;
   isAdmin?: boolean;
+  status?: 'active' | 'suspended';
 }
 
 export interface AdminUserRow {
@@ -54,6 +55,7 @@ export interface AdminUserRow {
   email: string | null;
   displayName: string | null;
   role: string;
+  status?: 'active' | 'suspended';
   createdAt: string;
   projectCount: number;
 }

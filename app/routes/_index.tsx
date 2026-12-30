@@ -4,6 +4,7 @@ import { formatDateTime, type ProjectRecord } from '~/types/hera';
 import { AppShell } from '~/components/layout/AppShell';
 import { Link, useNavigate } from '@remix-run/react';
 import { toast } from 'react-toastify';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { apiJson, useAuthUser } from '~/lib/auth';
 import { ContinueWithGoogleButton } from '~/components/auth/GoogleButton';
 
@@ -85,6 +86,7 @@ const MENU_GROUPS = [
       { label: 'Dashboard', to: '/dashboard' },
       { label: 'AI providers', to: '/providers' },
       { label: 'Usage & activity', to: '/usage' },
+      { label: 'Pricing', to: '/pricing' },
     ],
   },
   {
@@ -109,6 +111,7 @@ export default function Index() {
   const [submitting, setSubmitting] = useState(false);
   const [showGetStarted, setShowGetStarted] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const reduceMotion = useReducedMotion();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [recentProjects, setRecentProjects] = useState<ProjectRecord[]>([]);
 
@@ -121,6 +124,19 @@ export default function Index() {
       .then((data) => setRecentProjects(data.projects.slice(0, 4)))
       .catch(() => undefined);
   }, [user]);
+
+  useEffect(() => {
+    try {
+      const pending = sessionStorage.getItem(PENDING_PROMPT_KEY);
+      if (pending) {
+        sessionStorage.removeItem(PENDING_PROMPT_KEY);
+        setPrompt(pending);
+        textareaRef.current?.focus();
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -186,7 +202,7 @@ export default function Index() {
   };
 
   const page = (
-    <div className="min-h-screen w-full bg-[#0a0a0a] text-white relative overflow-x-hidden">
+    <div className="min-h-screen w-full bg-[#050505] text-white relative overflow-x-hidden">
       {/* Header — Bolt-style wordmark, blue Get Started, hamburger */}
       {!user && (
       <header className="relative z-20 flex items-center justify-between px-4 sm:px-6 h-16 max-w-[1400px] mx-auto">
@@ -199,18 +215,26 @@ export default function Index() {
           {user ? (
             <Link
               to="/dashboard"
-              className="px-4 sm:px-5 py-2.5 rounded-lg bg-[#0090ff] hover:bg-[#1ca0ff] text-white text-sm font-medium no-underline transition-colors"
+              className="px-4 sm:px-5 py-2.5 rounded-lg bg-[#168BFF] hover:bg-[#0B63F6] text-white text-sm font-medium no-underline transition-colors"
             >
               Dashboard
             </Link>
           ) : (
-            <button
-              type="button"
-              onClick={() => setShowGetStarted(true)}
-              className="px-4 sm:px-5 py-2.5 rounded-lg bg-[#0090ff] hover:bg-[#1ca0ff] text-white text-sm font-medium border-0 cursor-pointer transition-colors"
-            >
-              Get Started
-            </button>
+            <>
+              <Link to="/pricing" className="hidden sm:inline-block px-3 py-2 rounded-lg text-sm no-underline text-white/70 hover:text-white">
+                Pricing
+              </Link>
+              <Link to="/login" className="hidden sm:inline-block px-3 py-2 rounded-lg text-sm no-underline text-white/70 hover:text-white">
+                Sign in
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowGetStarted(true)}
+                className="px-4 sm:px-5 py-2.5 rounded-lg bg-[#168BFF] hover:bg-[#0B63F6] text-white text-sm font-medium border-0 cursor-pointer transition-colors"
+              >
+                Get Started
+              </button>
+            </>
           )}
           <button
             type="button"
@@ -246,7 +270,7 @@ export default function Index() {
             {/* Prompt composer */}
             <form
               onSubmit={handleSubmit}
-              className="mt-10 sm:mt-12 text-left rounded-[24px] border border-[#2c2c2e] bg-[#18181b] p-4 sm:p-5 shadow-[0_20px_60px_rgba(0,0,0,0.45)]"
+              className="mt-10 sm:mt-12 text-left rounded-[24px] border border-[#2c2c2e] bg-[#151515] p-4 sm:p-5 shadow-[0_20px_60px_rgba(0,0,0,0.45)]"
             >
               <textarea
                 ref={textareaRef}
@@ -290,7 +314,7 @@ export default function Index() {
                   type="submit"
                   disabled={submitting || !prompt.trim()}
                   aria-label="Send prompt"
-                  className="h-10 px-5 rounded-xl bg-[#1488fc] hover:bg-[#2c9bff] disabled:opacity-50 text-white border-0 cursor-pointer flex items-center justify-center transition-colors"
+                  className="h-10 px-5 rounded-xl bg-[#168BFF] hover:bg-[#0B63F6] disabled:opacity-50 text-white border-0 cursor-pointer flex items-center justify-center transition-colors"
                 >
                   <span className="i-ph:arrow-right text-lg" />
                 </button>
@@ -306,7 +330,7 @@ export default function Index() {
                   onClick={() => handleTemplate(template.prompt)}
                   className="flex flex-col items-center gap-2 bg-transparent border-0 cursor-pointer group"
                 >
-                  <span className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl border border-[#33333a] bg-[#111114]/80 group-hover:border-[#1488fc] group-hover:bg-[#151a28] flex items-center justify-center transition-colors">
+                  <span className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl border border-[#33333a] bg-[#111114]/80 group-hover:border-[#168BFF] group-hover:bg-[#151a28] flex items-center justify-center transition-colors">
                     <span className={`${template.icon} text-xl sm:text-2xl text-white/85`} />
                   </span>
                   <span className="text-xs sm:text-sm text-white/75 group-hover:text-white">{template.label}</span>
@@ -346,7 +370,7 @@ export default function Index() {
                 <Link
                   key={project.id}
                   to={`/projects/${project.id}`}
-                  className="rounded-xl border border-[#262626] bg-[#141417] p-4 no-underline hover:border-[#0090ff]/60 transition-colors"
+                  className="rounded-xl border border-[#292929] bg-[#151515] p-4 no-underline hover:border-[#168BFF]/60 transition-colors"
                 >
                   <div className="text-sm font-medium text-white truncate">{project.name}</div>
                   <div className="mt-1 text-xs text-white/40">{project.fileCount} files · {formatDateTime(project.updatedAt)}</div>
@@ -390,12 +414,12 @@ export default function Index() {
 
         {/* Empowering builders — vertical glowing line, matching bolt.new */}
         <section className="max-w-[1400px] mx-auto px-4 sm:px-8 pt-16 text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#262626] bg-[#121212] text-xs sm:text-sm text-white/70">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#292929] bg-[#121212] text-xs sm:text-sm text-white/70">
             <span className="w-2 h-2 rounded-full bg-green-400" />
             Self-hosted · Bring your own key · MIT licensed core
           </div>
           <div className="mt-14 flex flex-col items-center">
-            <div className="w-px h-28 bg-gradient-to-b from-transparent via-[#0090ff] to-[#0090ff]" />
+            <div className="w-px h-28 bg-gradient-to-b from-transparent via-[#168BFF] to-[#168BFF]" />
             <div className="w-4 h-4 rounded-full bg-white shadow-[0_0_24px_8px_rgba(0,144,255,0.8)]" />
           </div>
           <h2 className="mt-10 text-3xl sm:text-5xl font-bold tracking-tight text-white max-w-3xl mx-auto leading-tight">
@@ -409,7 +433,7 @@ export default function Index() {
             {PROVIDERS.map((provider) => (
               <span
                 key={provider}
-                className="px-3 py-1.5 rounded-full border border-[#262626] bg-[#121212] text-xs text-white/70"
+                className="px-3 py-1.5 rounded-full border border-[#292929] bg-[#121212] text-xs text-white/70"
               >
                 {provider}
               </span>
@@ -419,21 +443,21 @@ export default function Index() {
 
         {/* Your model, every time */}
         <section className="max-w-3xl mx-auto px-4 sm:px-8 pt-16">
-          <div className="rounded-2xl border border-[#262626] bg-[#121212] p-6 sm:p-8">
+          <div className="rounded-2xl border border-[#292929] bg-[#121212] p-6 sm:p-8">
             <h2 className="text-2xl font-bold text-white">Your model, every time</h2>
             <p className="mt-2 text-sm text-white/60 leading-relaxed">
               Choose the provider and model for each project, or set an account default. Hera encrypts your keys on the server and never
               exposes them to the browser.
             </p>
-            <div className="mt-6 rounded-xl border border-[#333338] bg-[#18181b] p-5">
+            <div className="mt-6 rounded-xl border border-[#292929] bg-[#151515] p-5">
               <div className="font-semibold text-white">Hera Agent</div>
               <div className="mt-3 flex items-center justify-between text-sm">
                 <span className="flex items-center gap-2 text-white/90">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#0090ff]" /> BYOK providers
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#168BFF]" /> BYOK providers
                 </span>
                 <span className="px-2.5 py-1 rounded-lg border border-[#3a3a40] text-xs text-white/70">All users</span>
               </div>
-              <div className="mt-4 pt-4 border-t border-[#2a2a2e] grid grid-cols-2 gap-3 text-xs text-white/60">
+              <div className="mt-4 pt-4 border-t border-[#292929] grid grid-cols-2 gap-3 text-xs text-white/60">
                 <div>Keys: encrypted at rest (AES-256-GCM)</div>
                 <div>Execution: browser WebContainer</div>
                 <div>Data: your own Firebase project</div>
@@ -451,8 +475,8 @@ export default function Index() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {FEATURES.map((feature) => (
-              <div key={feature.title} className="rounded-2xl border border-[#262626] bg-[#121212] p-6">
-                <div className={`${feature.icon} text-2xl text-[#38bdf8] mb-3`} />
+              <div key={feature.title} className="rounded-2xl border border-[#292929] bg-[#121212] p-6">
+                <div className={`${feature.icon} text-2xl text-[#168BFF] mb-3`} />
                 <h3 className="font-semibold text-base text-white">{feature.title}</h3>
                 <p className="mt-2 text-sm text-white/60 leading-relaxed">{feature.body}</p>
               </div>
@@ -469,7 +493,7 @@ export default function Index() {
           <button
             type="button"
             onClick={() => (user ? navigate('/dashboard') : setShowGetStarted(true))}
-            className="mt-8 px-7 py-3 rounded-xl bg-[#0090ff] hover:bg-[#1ca0ff] text-white text-sm font-semibold border-0 cursor-pointer"
+            className="mt-8 px-7 py-3 rounded-xl bg-[#168BFF] hover:bg-[#0B63F6] text-white text-sm font-semibold border-0 cursor-pointer"
           >
             {user ? 'Open dashboard' : 'Get Started'}
           </button>
@@ -484,13 +508,22 @@ export default function Index() {
       </footer>
 
       {/* Get Started modal (Bolt-style) */}
+      <AnimatePresence>
       {showGetStarted && (
-        <div
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           onClick={() => setShowGetStarted(false)}
         >
-          <div
-            className="relative w-full max-w-md rounded-2xl border border-[#2a2a2a] bg-[#141414] p-8 shadow-2xl"
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97 }}
+            transition={{ duration: 0.18 }}
+            className="relative w-full max-w-md rounded-2xl border border-[#292929] bg-[#151515] p-8 shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
             <button
@@ -509,13 +542,13 @@ export default function Index() {
               <ContinueWithGoogleButton label="Continue with Google" />
               <Link
                 to="/signup"
-                className="w-full py-3 rounded-xl border border-[#383838] bg-[#1b1b1b] hover:border-white/40 text-white text-sm font-medium no-underline flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-xl border border-[#383838] bg-[#151515] hover:border-white/40 text-white text-sm font-medium no-underline flex items-center justify-center gap-2"
               >
                 <span className="i-ph:envelope text-lg" /> Sign up with email and password
               </Link>
               <Link
                 to="/login"
-                className="w-full py-3 rounded-xl bg-[#0090ff] hover:bg-[#1ca0ff] text-white text-sm font-medium no-underline flex items-center justify-center"
+                className="w-full py-3 rounded-xl bg-[#168BFF] hover:bg-[#0B63F6] text-white text-sm font-medium no-underline flex items-center justify-center"
               >
                 Sign in
               </Link>
@@ -523,15 +556,28 @@ export default function Index() {
             <p className="mt-6 text-center text-xs text-white/40">
               You pay AI providers directly. Hera never resells tokens.
             </p>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Hamburger menu drawer */}
+      <AnimatePresence>
       {showMenu && (
-        <div className="fixed inset-0 z-50 bg-black/80" onClick={() => setShowMenu(false)}>
-          <div
-            className="absolute inset-y-0 right-0 w-full max-w-sm bg-[#0d0d10] border-l border-[#222] p-6 flex flex-col justify-between"
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-50 bg-black/80"
+          onClick={() => setShowMenu(false)}
+        >
+          <motion.div
+            initial={reduceMotion ? false : { x: 40, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: 40, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="absolute inset-y-0 right-0 w-full max-w-sm bg-[#101010] border-l border-[#292929] p-6 flex flex-col justify-between"
             onClick={(event) => event.stopPropagation()}
           >
             <div>
@@ -571,7 +617,7 @@ export default function Index() {
                   setShowMenu(false);
                   setShowGetStarted(true);
                 }}
-                className="px-5 py-2.5 rounded-lg bg-[#0090ff] hover:bg-[#1ca0ff] text-white text-sm font-medium border-0 cursor-pointer"
+                className="px-5 py-2.5 rounded-lg bg-[#168BFF] hover:bg-[#0B63F6] text-white text-sm font-medium border-0 cursor-pointer"
               >
                 Get Started
               </button>
@@ -579,9 +625,10 @@ export default function Index() {
                 Sign in
               </Link>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 

@@ -528,6 +528,7 @@ export interface UserProfile {
   email: string | null;
   displayName: string | null;
   role: 'user' | 'admin';
+  status?: 'active' | 'suspended';
   defaultProviderId: string | null;
   defaultModel: string | null;
   preferences: Record<string, unknown>;
@@ -544,6 +545,7 @@ export async function getProfile(uid: string): Promise<UserProfile> {
     email: data.email || null,
     displayName: data.displayName || null,
     role: data.role === 'admin' ? 'admin' : 'user',
+    status: data.status === 'suspended' ? 'suspended' : 'active',
     defaultProviderId: data.defaultProviderId || null,
     defaultModel: data.defaultModel || null,
     preferences: data.preferences || {},
@@ -647,6 +649,7 @@ export async function listAllUsers(): Promise<Array<{ uid: string; email: string
         email: data.email || null,
         displayName: data.displayName || null,
         role: data.role === 'admin' ? 'admin' : 'user',
+        status: data.status === 'suspended' ? 'suspended' : 'active',
         createdAt: data.createdAt?.toDate?.().toISOString?.() || data.createdAt || now(),
         projectCount: count.data().count,
       };
@@ -654,4 +657,228 @@ export async function listAllUsers(): Promise<Array<{ uid: string; email: string
   );
 
   return users;
+}
+
+/* ------------------------------------------------------------------ */
+/* Admin: real aggregate analytics, management & activity logs         */
+/* ------------------------------------------------------------------ */
+
+export interface AdminOverview {
+  stats: {
+    totalUsers: number;
+    activeUsers: number;
+    suspendedUsers: number;
+    admins: number;
+    totalProjects: number;
+    projectsToday: number;
+    totalGenerations: number;
+    failedGenerations: number;
+    successRate: number;
+  };
+  providerUsage: Array<{ provider: string; count: number; errors: number }>;
+  modelUsage: Array<{ model: string; count: number }>;
+  dailyUsage: Array<{ date: string; count: number; errors: number }>;
+  recentUsers: Array<{ uid: string; email: string | null; displayName: string | null; role: string; status: string; createdAt: string }>;
+  recentProjects: Array<{ id: string; name: string; ownerUid: string; ownerEmail: string | null; fileCount: number; createdAt: string; updatedAt: string }>;
+  recentActivity: Array<{ id: string; adminUid: string; action: string; target: string; result: string; createdAt: string }>;
+  recentFailures: Array<{ id: string; provider: string; model: string; kind: string; error: string | null; createdAt: string }>;
+  systemHealth: { database: 'ok' | 'error'; encryptionConfigured: boolean; firestoreProject: string | null };
+}
+
+function isoDate(value: any): string {
+  return value?.toDate?.().toISOString?.() || value || now();
+}
+
+export async function recordAdminLog(adminUid: string, action: string, target: string, result: string): Promise<void> {
+  await db().collection('adminLogs').add({
+    adminUid,
+    action,
+    target,
+    result,
+    createdAt: now(),
+  });
+}
+
+export async function getAdminOverview(): Promise<AdminOverview> {
+  const [usersSnap, projectsSnap, usageSnap, logsSnap] = await Promise.all([
+    db().collection('users').limit(500).get(),
+    db().collection('projects').limit(1000).get(),
+    db().collection('usageLogs').limit(1000).get(),
+    db().collection('adminLogs').limit(100).get(),
+  ]);
+
+  const users: Array<Record<string, any>> = usersSnap.docs.map((doc) => ({ uid: doc.id, ...(doc.data() as Record<string, any>) }));
+  const projects: Array<Record<string, any>> = projectsSnap.docs.map((doc) => ({ id: doc.id, ...(doc.data() as Record<string, any>) }));
+  const usage: Array<Record<string, any>> = usageSnap.docs.map((doc) => ({ id: doc.id, ...(doc.data() as Record<string, any>) }));
+  const logs: Array<Record<string, any>> = logsSnap.docs.map((doc) => ({ id: doc.id, ...(doc.data() as Record<string, any>) }));
+
+  const today = new Date().toISOString().slice(0, 10);
+  const providerMap = new Map<string, { count: number; errors: number }>();
+  const modelMap = new Map<string, number>();
+  const dailyMap = new Map<string, { count: number; errors: number }>();
+
+  for (const log of usage) {
+    const provider = String(log.provider || 'unknown');
+    const model = String(log.model || 'unknown');
+    const date = String(isoDate(log.createdAt)).slice(0, 10);
+    const failed = log.status === 'error' || Boolean(log.error);
+
+    const p = providerMap.get(provider) || { count: 0, errors: 0 };
+    p.count += 1;
+    if (failed) {
+      p.errors += 1;
+    }
+    providerMap.set(provider, p);
+
+    modelMap.set(model, (modelMap.get(model) || 0) + 1);
+
+    const d = dailyMap.get(date) || { count: 0, errors: 0 };
+    d.count += 1;
+    if (failed) {
+      d.errors += 1;
+    }
+    dailyMap.set(date, d);
+  }
+
+  const failures = usage.filter((log) => log.status === 'error' || Boolean(log.error));
+  const totalGenerations = usage.length;
+  const userEmailByUid = new Map(users.map((u) => [u.uid, u.email || null]));
+
+  return {
+    stats: {
+      totalUsers: users.length,
+      activeUsers: users.filter((u) => u.status !== 'suspended').length,
+      suspendedUsers: users.filter((u) => u.status === 'suspended').length,
+      admins: users.filter((u) => u.role === 'admin').length,
+      totalProjects: projects.length,
+      projectsToday: projects.filter((p) => String(isoDate(p.createdAt)).slice(0, 10) === today).length,
+      totalGenerations,
+      failedGenerations: failures.length,
+      successRate: totalGenerations > 0 ? Math.round(((totalGenerations - failures.length) / totalGenerations) * 100) : 100,
+    },
+    providerUsage: [...providerMap.entries()]
+      .map(([provider, value]) => ({ provider, ...value }))
+      .sort((a, b) => b.count - a.count),
+    modelUsage: [...modelMap.entries()]
+      .map(([model, count]) => ({ model, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 20),
+    dailyUsage: [...dailyMap.entries()]
+      .map(([date, value]) => ({ date, ...value }))
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-14),
+    recentUsers: users
+      .sort((a, b) => String(isoDate(b.createdAt)).localeCompare(String(isoDate(a.createdAt))))
+      .slice(0, 10)
+      .map((u) => ({
+        uid: u.uid,
+        email: u.email || null,
+        displayName: u.displayName || null,
+        role: u.role === 'admin' ? 'admin' : 'user',
+        status: u.status === 'suspended' ? 'suspended' : 'active',
+        createdAt: isoDate(u.createdAt),
+      })),
+    recentProjects: projects
+      .sort((a, b) => String(isoDate(b.updatedAt)).localeCompare(String(isoDate(a.updatedAt))))
+      .slice(0, 10)
+      .map((p) => ({
+        id: p.id,
+        name: p.name || 'Untitled',
+        ownerUid: p.ownerUid || '',
+        ownerEmail: userEmailByUid.get(p.ownerUid || '') || null,
+        fileCount: Number(p.fileCount || 0),
+        createdAt: isoDate(p.createdAt),
+        updatedAt: isoDate(p.updatedAt),
+      })),
+    recentActivity: logs
+      .sort((a, b) => String(isoDate(b.createdAt)).localeCompare(String(isoDate(a.createdAt))))
+      .slice(0, 20)
+      .map((log) => ({
+        id: log.id,
+        adminUid: log.adminUid || '',
+        action: log.action || '',
+        target: log.target || '',
+        result: log.result || '',
+        createdAt: isoDate(log.createdAt),
+      })),
+    recentFailures: failures
+      .sort((a, b) => String(isoDate(b.createdAt)).localeCompare(String(isoDate(a.createdAt))))
+      .slice(0, 10)
+      .map((log) => ({
+        id: log.id,
+        provider: String(log.provider || 'unknown'),
+        model: String(log.model || 'unknown'),
+        kind: String(log.kind || ''),
+        error: log.error ? String(log.error).slice(0, 240) : null,
+        createdAt: isoDate(log.createdAt),
+      })),
+    systemHealth: {
+      database: 'ok',
+      encryptionConfigured: Boolean(process.env.HERA_ENCRYPTION_KEY),
+      firestoreProject: process.env.FIREBASE_PROJECT_ID || process.env.GCLOUD_PROJECT || null,
+    },
+  };
+}
+
+export async function listAllProjects(): Promise<
+  Array<{ id: string; name: string; description?: string; ownerUid: string; ownerEmail: string | null; fileCount: number; createdAt: string; updatedAt: string }>
+> {
+  const [projectsSnap, usersSnap] = await Promise.all([
+    db().collection('projects').limit(1000).get(),
+    db().collection('users').limit(500).get(),
+  ]);
+  const emailByUid = new Map(usersSnap.docs.map((doc) => [doc.id, doc.data()?.email || null]));
+
+  return projectsSnap.docs
+    .map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        name: data.name || 'Untitled',
+        description: data.description || '',
+        ownerUid: data.ownerUid || '',
+        ownerEmail: emailByUid.get(data.ownerUid || '') || null,
+        fileCount: Number(data.fileCount || 0),
+        createdAt: isoDate(data.createdAt),
+        updatedAt: isoDate(data.updatedAt),
+      };
+    })
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export async function setUserStatus(uid: string, status: 'active' | 'suspended'): Promise<void> {
+  await db()
+    .collection('users')
+    .doc(uid)
+    .set({ status, updatedAt: now() }, { merge: true });
+}
+
+export interface SystemSettings {
+  appName: string;
+  enabledProviders: string[];
+  maintenanceMode: boolean;
+  registrationOpen: boolean;
+  updatedAt: string;
+}
+
+export async function getSystemSettings(): Promise<SystemSettings> {
+  const snap = await db().collection('system').doc('settings').get();
+  const data = snap.data() || {};
+
+  return {
+    appName: data.appName || 'Hera AI',
+    enabledProviders: Array.isArray(data.enabledProviders)
+      ? data.enabledProviders
+      : ['openai', 'anthropic', 'google', 'groq', 'openrouter', 'ollama'],
+    maintenanceMode: Boolean(data.maintenanceMode),
+    registrationOpen: data.registrationOpen !== false,
+    updatedAt: isoDate(data.updatedAt),
+  };
+}
+
+export async function updateSystemSettings(patch: Partial<Pick<SystemSettings, 'appName' | 'enabledProviders' | 'maintenanceMode' | 'registrationOpen'>>): Promise<SystemSettings> {
+  const ref = db().collection('system').doc('settings');
+  await ref.set({ ...patch, updatedAt: now() }, { merge: true });
+
+  return getSystemSettings();
 }

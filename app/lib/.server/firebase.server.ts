@@ -151,6 +151,10 @@ export async function requireUser(request: Request): Promise<HeraUser> {
   const storedRole = existing?.role === 'admin';
   const isAdmin = isAllowlistedAdmin || storedRole;
 
+  if (existing?.status === 'suspended') {
+    throw new HttpError(403, 'This account has been suspended. Contact an administrator.');
+  }
+
   if (!existing) {
     await userRef.set({
       uid: identity.uid,

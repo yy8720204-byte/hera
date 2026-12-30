@@ -364,14 +364,19 @@ async function* streamOpenAiCompatible(
     headers['X-Title'] = 'Hera AI';
   }
 
+  const isOpenAiReasoning = creds.provider === 'openai' && /^o\d/.test(model);
+
   const body: Record<string, unknown> = {
     model,
     stream: true,
-    messages: [{ role: 'system', content: system }, ...turns.map((turn) => ({ role: turn.role, content: turn.content }))],
+    messages: [
+      { role: isOpenAiReasoning ? 'developer' : 'system', content: system },
+      ...turns.map((turn) => ({ role: turn.role, content: turn.content })),
+    ],
   };
 
   // Most OpenAI-compatible endpoints accept max_tokens; newer OpenAI reasoning models use max_completion_tokens.
-  if (creds.provider === 'openai' && /^o\d/.test(model)) {
+  if (isOpenAiReasoning) {
     body.max_completion_tokens = maxTokens;
   } else {
     body.max_tokens = maxTokens;

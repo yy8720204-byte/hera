@@ -38,3 +38,53 @@ body {
     transform: translateX(-50%);
   }
 }
+
+:root {
+  --hera-blue: #168BFF;
+  --hera-blue-deep: #0B63F6;
+  --hera-bg: #050505;
+  --hera-bg-secondary: #101010;
+  --hera-card: #151515;
+  --hera-border: #292929;
+  --hera-text: #FFFFFF;
+  --hera-text-secondary: #A1A1AA;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.hera-btn-glow {
+  box-shadow: 0 0 0 1px rgba(22, 139, 255, 0.25), 0 6px 24px rgba(22, 139, 255, 0.28);
+  transition: box-shadow 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+.hera-btn-glow:hover {
+  box-shadow: 0 0 0 1px rgba(22, 139, 255, 0.55), 0 8px 32px rgba(22, 139, 255, 0.45);
+  transform: translateY(-1px);
+}
+
+.hera-card-hover {
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.hera-card-hover:hover {
+  border-color: rgba(22, 139, 255, 0.55) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  transform: translateY(-2px);
+}
+
+.hera-skeleton {
+  background: linear-gradient(90deg, #151515 25%, #1d1d22 50%, #151515 75%);
+  background-size: 200% 100%;
+  animation: hera-shimmer 1.4s infinite linear;
+}
+
+@keyframes hera-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}

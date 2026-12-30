@@ -54,7 +54,7 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
     ref,
   ) => {
     return (
-      <div ref={ref} className="flex flex-col h-full w-full min-w-0 bg-[#0a0a0a] text-white">
+      <div ref={ref} className="flex flex-col h-full w-full min-w-0 bg-[#050505] text-white">
         <div ref={scrollRef} className="flex-1 overflow-y-auto overflow-x-hidden">
           {chatStarted ? (
             <ClientOnly>
@@ -84,7 +84,7 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
                     type="button"
                     disabled={disabled}
                     onClick={(event) => sendMessage?.(event, examplePrompt.text)}
-                    className="group flex items-center justify-between w-full gap-3 px-4 py-4 rounded-2xl border border-[#2c2c2e] bg-[#18181b] text-sm sm:text-base text-white/75 hover:text-white hover:border-[#1488fc]/60 transition-colors cursor-pointer disabled:opacity-50 text-left"
+                    className="group flex items-center justify-between w-full gap-3 px-4 py-4 rounded-2xl border border-[#2c2c2e] bg-[#151515] text-sm sm:text-base text-white/75 hover:text-white hover:border-[#168BFF]/60 transition-colors cursor-pointer disabled:opacity-50 text-left"
                   >
                     <span>{examplePrompt.text}</span>
                     <span className="i-ph:arrow-bend-down-left text-lg text-white/40 group-hover:text-white shrink-0" />
@@ -97,7 +97,7 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
 
         {/* Bolt-style composer */}
         <div className="shrink-0 px-3 sm:px-4 pb-4 pt-2">
-          <div className="w-full max-w-2xl mx-auto rounded-2xl border border-[#2c2c2e] bg-[#18181b] shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
+          <div className="w-full max-w-2xl mx-auto rounded-2xl border border-[#2c2c2e] bg-[#151515] shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
             <textarea
               ref={textareaRef}
               className="w-full px-4 pt-4 pb-1 bg-transparent border-0 outline-none resize-none text-base leading-relaxed text-white placeholder:text-white/45"
@@ -147,7 +147,7 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
                   }
                   sendMessage?.(event);
                 }}
-                className="w-10 h-10 rounded-xl bg-[#1488fc] hover:bg-[#2c9bff] disabled:opacity-40 text-white border-0 cursor-pointer flex items-center justify-center transition-colors"
+                className="w-10 h-10 rounded-xl bg-[#168BFF] hover:bg-[#0B63F6] disabled:opacity-40 text-white border-0 cursor-pointer flex items-center justify-center transition-colors"
               >
                 {isStreaming ? (
                   <span className="i-ph:stop text-base" />
