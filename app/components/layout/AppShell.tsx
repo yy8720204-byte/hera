@@ -16,7 +16,8 @@ export function HeraBrand({ compact = false }: { compact?: boolean }) {
 export function FullPageLoader({ label = 'Loading…' }: { label?: string }) {
   return (
     <div className="min-h-screen w-full flex flex-col items-center justify-center gap-3 bg-[#0a0a0a] text-white/60">
-      <div className="i-svg-spinners:90-ring-with-bg text-3xl text-[#0090ff]" />
+      <img src="/hera-mark.svg" alt="" className="w-10 h-12 mb-1" />
+      <div className="i-svg-spinners:90-ring-with-bg text-2xl text-[#0090ff]" />
       <div className="text-sm">{label}</div>
     </div>
   );
@@ -205,7 +206,7 @@ export function AppShell({
         <div className="p-3">
           <div className="rounded-xl border border-[#26262b] bg-[#141418] p-3">
             <div className="flex items-center justify-between">
-              <div className="i-ph:sparkle text-xl text-[#38bdf8]" />
+              <img src="/hera-mark.svg" alt="" className="w-6 h-7" />
               <button
                 type="button"
                 aria-label="Dismiss"
