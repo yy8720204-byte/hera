@@ -1,4 +1,3 @@
-import { useStore } from '@nanostores/react';
 import type { Message } from 'ai';
 import { useChat } from 'ai/react';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
@@ -14,10 +13,13 @@ import { BaseChat } from './BaseChat';
 const logger = createScopedLogger('Chat');
 
 export const AGENT_FEEDBACK_PREFIX = '[HERA_AGENT_FEEDBACK]';
+
 const MAX_FEEDBACK_ROUNDS = 3;
 
 export function isAgentFeedbackMessage(message: Pick<Message, 'role' | 'content'>): boolean {
-  return message.role === 'user' && typeof message.content === 'string' && message.content.startsWith(AGENT_FEEDBACK_PREFIX);
+  return (
+    message.role === 'user' && typeof message.content === 'string' && message.content.startsWith(AGENT_FEEDBACK_PREFIX)
+  );
 }
 
 function errorMessageFromUnknown(error: unknown): string {
@@ -55,14 +57,23 @@ export interface ChatProps {
 }
 
 export const ChatImpl = memo(
-  ({ projectId, projectName, initialMessages, providerId, model, aiReady, initialPrompt, onInitialPromptConsumed, storeMessageHistory }: ChatProps) => {
+  ({
+    projectId,
+    projectName,
+    initialMessages,
+    providerId,
+    model,
+    aiReady,
+    initialPrompt,
+    onInitialPromptConsumed,
+    storeMessageHistory,
+  }: ChatProps) => {
     renderLogger.trace('Chat');
 
     useShortcuts();
 
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const [chatStarted, setChatStarted] = useState(initialMessages.length > 0);
-    const { showChat } = useStore(chatStore);
     const [messageRef, scrollRef] = useSnapScroll();
 
     // Stable objects mutated before every request so useChat always sends a fresh token / body.
@@ -188,7 +199,10 @@ export const ChatImpl = memo(
           // Wait for useChat to finish its loading cycle before starting a follow-up request.
           const waitStart = Date.now();
 
-          while ((isLoadingRef.current || workbenchStore.getRunner(messageId)?.hasActiveActions()) && Date.now() - waitStart < 180_000) {
+          while (
+            (isLoadingRef.current || workbenchStore.getRunner(messageId)?.hasActiveActions()) &&
+            Date.now() - waitStart < 180_000
+          ) {
             await new Promise((resolve) => setTimeout(resolve, 150));
           }
 
@@ -218,7 +232,6 @@ export const ChatImpl = memo(
       }, 350);
     };
 
-
     const { enhancingPrompt, promptEnhanced, enhancePrompt, resetEnhancer } = usePromptEnhancer();
     const { parsedMessages, parseMessages } = useMessageParser();
 
@@ -228,8 +241,10 @@ export const ChatImpl = memo(
       chatStore.setKey('started', initialMessages.length > 0);
     }, []);
 
-    // When a visitor hits Enter in the landing page prompt box, immediately send that prompt
-    // as the first user message in the newly opened workspace (instead of only prefilling it).
+    /*
+     * When a visitor hits Enter in the landing page prompt box, immediately send that prompt
+     * as the first user message in the newly opened workspace (instead of only prefilling it).
+     */
     const initialPromptSentRef = useRef(false);
 
     useEffect(() => {

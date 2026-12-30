@@ -50,10 +50,16 @@ export const AgentLog = memo(() => {
 
         return (
           <div key={entry.id} className="flex items-start gap-2 py-0.5">
-            <span className="shrink-0 text-hera-elements-textTertiary tabular-nums select-none">{formatTime(entry.createdAt)}</span>
+            <span className="shrink-0 text-hera-elements-textTertiary tabular-nums select-none">
+              {formatTime(entry.createdAt)}
+            </span>
             <span className={classNames('shrink-0 mt-0.5', style.icon, style.text)} />
-            <span className="shrink-0 uppercase text-[10px] tracking-wider text-hera-elements-textTertiary w-9 pt-0.5">{style.label}</span>
-            <span className={classNames('whitespace-pre-wrap break-words min-w-0 flex-1', style.text)}>{entry.text}</span>
+            <span className="shrink-0 uppercase text-[10px] tracking-wider text-hera-elements-textTertiary w-9 pt-0.5">
+              {style.label}
+            </span>
+            <span className={classNames('whitespace-pre-wrap break-words min-w-0 flex-1', style.text)}>
+              {entry.text}
+            </span>
           </div>
         );
       })}

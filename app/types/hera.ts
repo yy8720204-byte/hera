@@ -60,7 +60,13 @@ export interface AdminUserRow {
   projectCount: number;
 }
 
-export const PROVIDER_OPTIONS: Array<{ value: ProviderKind; label: string; keyLabel: string; keyPlaceholder: string; needsBaseUrl?: boolean }> = [
+export const PROVIDER_OPTIONS: Array<{
+  value: ProviderKind;
+  label: string;
+  keyLabel: string;
+  keyPlaceholder: string;
+  needsBaseUrl?: boolean;
+}> = [
   { value: 'openai', label: 'OpenAI', keyLabel: 'API key', keyPlaceholder: 'sk-…' },
   { value: 'anthropic', label: 'Anthropic (Claude)', keyLabel: 'API key', keyPlaceholder: 'sk-ant-…' },
   { value: 'google', label: 'Google Gemini', keyLabel: 'API key', keyPlaceholder: 'AIza…' },
@@ -90,7 +96,13 @@ export function formatDateTime(value: string | undefined | null): string {
     return '—';
   }
 
-  return date.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 export function formatTokens(value: number | null | undefined): string {

@@ -82,6 +82,7 @@ export async function action({ request }: ActionFunctionArgs) {
     if (!systemSettings.enabledProviders.includes(creds.provider)) {
       throw new HttpError(403, 'This AI provider is disabled by the administrator.');
     }
+
     const manifestContext = await resolveProjectManifest(user.uid, body.projectId, project.name, body.manifest);
     const system = buildSystemPrompt(manifestContext);
 
@@ -215,7 +216,9 @@ export async function action({ request }: ActionFunctionArgs) {
           }
 
           const message =
-            error instanceof ProviderError ? error.message : 'The AI provider stream was interrupted. Please try again.';
+            error instanceof ProviderError
+              ? error.message
+              : 'The AI provider stream was interrupted. Please try again.';
 
           if (!(error instanceof ProviderError)) {
             logServerError('chat-stream', error);

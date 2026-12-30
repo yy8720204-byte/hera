@@ -33,7 +33,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 const actionSchema = z.discriminatedUnion('intent', [
   z.object({ intent: z.literal('setRole'), uid: z.string().min(1).max(128), role: z.enum(['user', 'admin']) }),
-  z.object({ intent: z.literal('setStatus'), uid: z.string().min(1).max(128), status: z.enum(['active', 'suspended']) }),
+  z.object({
+    intent: z.literal('setStatus'),
+    uid: z.string().min(1).max(128),
+    status: z.enum(['active', 'suspended']),
+  }),
   z.object({
     intent: z.literal('updateSettings'),
     appName: z.string().min(1).max(60).optional(),
@@ -52,6 +56,7 @@ export async function action({ request }: ActionFunctionArgs) {
     request,
     async (admin) => {
       const raw = await readJson<Record<string, any>>(request);
+
       // Backwards-compatible with the previous flat { uid, role } payload.
       const parsed = actionSchema.safeParse(raw?.intent ? raw : raw?.uid ? { intent: 'setRole', ...raw } : raw);
 
@@ -88,12 +93,15 @@ export async function action({ request }: ActionFunctionArgs) {
       if (body.appName !== undefined) {
         patch.appName = body.appName;
       }
+
       if (body.enabledProviders !== undefined) {
         patch.enabledProviders = body.enabledProviders;
       }
+
       if (body.maintenanceMode !== undefined) {
         patch.maintenanceMode = body.maintenanceMode;
       }
+
       if (body.registrationOpen !== undefined) {
         patch.registrationOpen = body.registrationOpen;
       }

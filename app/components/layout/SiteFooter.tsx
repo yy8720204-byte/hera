@@ -58,7 +58,10 @@ export function SiteFooter({ brandInHeader = false }: { brandInHeader?: boolean 
                       {link.label}
                     </a>
                   ) : (
-                    <Link to={link.to} className="text-base sm:text-lg text-white/85 hover:text-[#168BFF] no-underline transition-colors">
+                    <Link
+                      to={link.to}
+                      className="text-base sm:text-lg text-white/85 hover:text-[#168BFF] no-underline transition-colors"
+                    >
                       {link.label}
                     </Link>
                   )}
@@ -92,7 +95,8 @@ export function SiteFooter({ brandInHeader = false }: { brandInHeader?: boolean 
         style={{
           backgroundImage:
             'repeating-linear-gradient(90deg, rgba(255,255,255,0.16) 0px, rgba(255,255,255,0.16) 1px, transparent 1px, transparent 4px)',
-          maskImage: 'radial-gradient(38% 100% at 15% 100%, black 0%, transparent 100%), radial-gradient(38% 100% at 50% 100%, black 0%, transparent 100%), radial-gradient(38% 100% at 85% 100%, black 0%, transparent 100%)',
+          maskImage:
+            'radial-gradient(38% 100% at 15% 100%, black 0%, transparent 100%), radial-gradient(38% 100% at 50% 100%, black 0%, transparent 100%), radial-gradient(38% 100% at 85% 100%, black 0%, transparent 100%)',
           WebkitMaskImage:
             'radial-gradient(38% 100% at 15% 100%, black 0%, transparent 100%), radial-gradient(38% 100% at 50% 100%, black 0%, transparent 100%), radial-gradient(38% 100% at 85% 100%, black 0%, transparent 100%)',
         }}

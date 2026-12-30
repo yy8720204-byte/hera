@@ -11,7 +11,12 @@ const PLANS = [
     price: '99',
     period: '/ month',
     desc: 'For individual builders getting started with Hera.',
-    features: ['Unlimited local projects', 'Bring your own AI provider keys', 'WebContainer workspace & live preview', 'Source ZIP export'],
+    features: [
+      'Unlimited local projects',
+      'Bring your own AI provider keys',
+      'WebContainer workspace & live preview',
+      'Source ZIP export',
+    ],
     highlight: false,
   },
   {
@@ -19,7 +24,12 @@ const PLANS = [
     price: '199',
     period: '/ month',
     desc: 'For regular builders who need more room to ship.',
-    features: ['Everything in Normal', 'Priority workspace features', 'Team-ready project organization', 'Advanced usage analytics'],
+    features: [
+      'Everything in Normal',
+      'Priority workspace features',
+      'Team-ready project organization',
+      'Advanced usage analytics',
+    ],
     highlight: true,
   },
   {
@@ -27,7 +37,12 @@ const PLANS = [
     price: '299',
     period: '/ month',
     desc: 'For power users and small teams building production apps.',
-    features: ['Everything in Premium', 'Admin tooling & role controls', 'Extended activity history', 'Priority support'],
+    features: [
+      'Everything in Premium',
+      'Admin tooling & role controls',
+      'Extended activity history',
+      'Priority support',
+    ],
     highlight: false,
   },
 ];
@@ -66,7 +81,9 @@ export default function PricingRoute() {
             <div
               key={plan.name}
               className={`rounded-2xl border p-6 flex flex-col transition-colors ${
-                plan.highlight ? 'border-[#168BFF] bg-[#151515] shadow-[0_0_40px_rgba(22,139,255,0.12)]' : 'border-[#292929] bg-[#151515]'
+                plan.highlight
+                  ? 'border-[#168BFF] bg-[#151515] shadow-[0_0_40px_rgba(22,139,255,0.12)]'
+                  : 'border-[#292929] bg-[#151515]'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -105,8 +122,8 @@ export default function PricingRoute() {
         <div className="mt-12 rounded-2xl border border-[#292929] bg-[#151515] p-6 text-left">
           <h3 className="text-lg font-semibold">Bring your own AI keys</h3>
           <p className="mt-2 text-sm text-[#A1A1AA] leading-relaxed">
-            Hera is self-hosted and BYOK: you connect OpenAI, Anthropic, Google Gemini, Groq, OpenRouter or Ollama with your own keys.
-            Your AI provider bills you directly for usage — Hera never resells tokens.
+            Hera is self-hosted and BYOK: you connect OpenAI, Anthropic, Google Gemini, Groq, OpenRouter or Ollama with
+            your own keys. Your AI provider bills you directly for usage — Hera never resells tokens.
           </p>
           <Link to="/providers" className="inline-block mt-4 text-sm text-[#168BFF] no-underline hover:underline">
             Configure AI providers →

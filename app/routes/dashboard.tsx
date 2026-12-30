@@ -46,13 +46,16 @@ function DashboardContent({ user }: { user: User }) {
     load();
   }, [load]);
 
-  // If the visitor submitted a prompt from the landing page before signing in,
-  // create their first project with it as soon as they reach the dashboard.
+  /*
+   * If the visitor submitted a prompt from the landing page before signing in,
+   * create their first project with it as soon as they reach the dashboard.
+   */
   useEffect(() => {
     let pending: string | null = null;
 
     try {
       pending = sessionStorage.getItem('hera_pending_prompt');
+
       if (pending) {
         sessionStorage.removeItem('hera_pending_prompt');
       }
@@ -122,9 +125,11 @@ function DashboardContent({ user }: { user: User }) {
       if (sort === 'name') {
         return a.name.localeCompare(b.name);
       }
+
       if (sort === 'created') {
         return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
       }
+
       return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
     });
 
@@ -163,10 +168,7 @@ function DashboardContent({ user }: { user: User }) {
         </div>
 
         {showCreate && (
-          <form
-            onSubmit={handleCreate}
-            className="mt-5 rounded-xl border border-[#292929] bg-[#151515] p-5"
-          >
+          <form onSubmit={handleCreate} className="mt-5 rounded-xl border border-[#292929] bg-[#151515] p-5">
             <h2 className="text-sm font-semibold text-white mb-3">New project</h2>
             <div className="grid grid-cols-1 md:grid-cols-[1fr_1.4fr_auto] gap-3">
               <input
@@ -231,7 +233,9 @@ function DashboardContent({ user }: { user: User }) {
               ))}
             </div>
             <div className="mt-10 text-center">
-              <p className="text-sm text-white/50">{projects.length === 0 ? 'No projects yet' : 'No projects match your search.'}</p>
+              <p className="text-sm text-white/50">
+                {projects.length === 0 ? 'No projects yet' : 'No projects match your search.'}
+              </p>
               <button
                 type="button"
                 onClick={() => setShowCreate(true)}

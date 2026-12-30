@@ -28,7 +28,11 @@ const actionSchema = z.discriminatedUnion('intent', [
   }),
   z.object({ intent: z.literal('fetchModels'), providerId: z.string().min(1).max(64) }),
   z.object({ intent: z.literal('delete'), providerId: z.string().min(1).max(64) }),
-  z.object({ intent: z.literal('setDefault'), providerId: z.string().min(1).max(64), model: z.string().min(1).max(160) }),
+  z.object({
+    intent: z.literal('setDefault'),
+    providerId: z.string().min(1).max(64),
+    model: z.string().min(1).max(160),
+  }),
 ]);
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -68,7 +72,10 @@ export async function action({ request }: ActionFunctionArgs) {
         }
 
         if (!process.env.HERA_ENCRYPTION_KEY) {
-          throw new HttpError(500, 'Server encryption key (HERA_ENCRYPTION_KEY) is not configured. Provider keys cannot be stored safely.');
+          throw new HttpError(
+            500,
+            'Server encryption key (HERA_ENCRYPTION_KEY) is not configured. Provider keys cannot be stored safely.',
+          );
         }
 
         let existingKey: string | null = null;
@@ -91,7 +98,11 @@ export async function action({ request }: ActionFunctionArgs) {
           // Default Ollama URL is allowed; validation below will confirm it is reachable.
         }
 
-        const models = await validateProvider({ provider: body.provider as ProviderKind, apiKey: existingKey && !body.apiKey ? existingKey : apiKey, baseUrl });
+        const models = await validateProvider({
+          provider: body.provider as ProviderKind,
+          apiKey: existingKey && !body.apiKey ? existingKey : apiKey,
+          baseUrl,
+        });
 
         if (models.length === 0 && body.provider !== 'ollama') {
           throw new HttpError(400, 'The provider responded but returned no models. Check your account access.');

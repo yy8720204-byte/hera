@@ -111,8 +111,10 @@ function toProject(id: string, data: FirebaseFirestore.DocumentData): ProjectRec
 }
 
 export async function listProjects(uid: string): Promise<ProjectRecord[]> {
-  // Filter only on ownerUid and sort in memory: a Firestore `where` + `orderBy` needs a
-  // composite index that a fresh self-hosted Firebase project may not have deployed yet.
+  /*
+   * Filter only on ownerUid and sort in memory: a Firestore `where` + `orderBy` needs a
+   * composite index that a fresh self-hosted Firebase project may not have deployed yet.
+   */
   const snap = await db().collection('projects').where('ownerUid', '==', uid).limit(200).get();
 
   return snap.docs
@@ -120,7 +122,10 @@ export async function listProjects(uid: string): Promise<ProjectRecord[]> {
     .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
 }
 
-export async function createProject(uid: string, input: { name?: unknown; description?: unknown }): Promise<ProjectRecord> {
+export async function createProject(
+  uid: string,
+  input: { name?: unknown; description?: unknown },
+): Promise<ProjectRecord> {
   const ref = db().collection('projects').doc();
   const timestamp = now();
   const record: ProjectRecord & { createdAt: string; updatedAt: string } = {
@@ -145,6 +150,7 @@ export async function createProject(uid: string, input: { name?: unknown; descri
 
 async function projectRef(uid: string, projectId: string) {
   assertId(projectId, 'project id');
+
   const ref = db().collection('projects').doc(projectId);
   const snap = await ref.get();
 
@@ -204,6 +210,7 @@ export async function updateProject(
   }
 
   await ref.update(update);
+
   const snap = await ref.get();
 
   return toProject(ref.id, snap.data()!);
@@ -352,7 +359,11 @@ export async function listMessages(uid: string, projectId: string): Promise<Stor
   });
 }
 
-export async function saveMessages(uid: string, projectId: string, messages: StoredMessage[]): Promise<{ count: number }> {
+export async function saveMessages(
+  uid: string,
+  projectId: string,
+  messages: StoredMessage[],
+): Promise<{ count: number }> {
   const { ref } = await projectRef(uid, projectId);
 
   if (!Array.isArray(messages)) {
@@ -361,7 +372,10 @@ export async function saveMessages(uid: string, projectId: string, messages: Sto
 
   const cleaned = messages
     .slice(-400)
-    .filter((message) => message && (message.role === 'user' || message.role === 'assistant') && typeof message.content === 'string')
+    .filter(
+      (message) =>
+        message && (message.role === 'user' || message.role === 'assistant') && typeof message.content === 'string',
+    )
     .map((message) => ({
       role: message.role,
       content: message.content.slice(0, 400_000),
@@ -451,6 +465,7 @@ export async function saveProvider(
   }
 
   await ref.set(update, { merge: true });
+
   const saved = await ref.get();
 
   return toPublicProvider(ref.id, saved.data()!);
@@ -469,7 +484,11 @@ export async function deleteProvider(uid: string, providerId: string): Promise<v
   }
 
   // Clear project overrides pointing at the deleted provider.
-  const projects = await db().collection('projects').where('ownerUid', '==', uid).where('providerId', '==', providerId).get();
+  const projects = await db()
+    .collection('projects')
+    .where('ownerUid', '==', uid)
+    .where('providerId', '==', providerId)
+    .get();
 
   if (!projects.empty) {
     const batch = db().batch();
@@ -579,7 +598,8 @@ export async function updateProfile(
   }
 
   if (patch.defaultModel !== undefined) {
-    update.defaultModel = patch.defaultModel === null || patch.defaultModel === '' ? null : String(patch.defaultModel).slice(0, 120);
+    update.defaultModel =
+      patch.defaultModel === null || patch.defaultModel === '' ? null : String(patch.defaultModel).slice(0, 120);
   }
 
   if (patch.preferences !== undefined && typeof patch.preferences === 'object' && patch.preferences !== null) {
@@ -595,10 +615,7 @@ export async function updateProfile(
 /* Usage logs                                                          */
 /* ------------------------------------------------------------------ */
 
-export async function addUsageLog(
-  uid: string,
-  input: Omit<UsageRecord, 'id' | 'createdAt'>,
-): Promise<void> {
+export async function addUsageLog(uid: string, input: Omit<UsageRecord, 'id' | 'createdAt'>): Promise<void> {
   const record = {
     uid,
     ...input,
@@ -615,29 +632,38 @@ export async function listUsageLogs(uid: string, limit = 100): Promise<UsageReco
   return snap.docs
     .sort((a, b) => String(b.data().createdAt || '').localeCompare(String(a.data().createdAt || '')))
     .map((doc) => {
-    const data = doc.data();
+      const data = doc.data();
 
-    return {
-      id: doc.id,
-      projectId: data.projectId || null,
-      provider: data.provider,
-      model: data.model,
-      kind: data.kind,
-      promptTokens: data.promptTokens ?? null,
-      completionTokens: data.completionTokens ?? null,
-      totalTokens: data.totalTokens ?? null,
-      status: data.status,
-      error: data.error || null,
-      createdAt: data.createdAt,
-    } as UsageRecord;
-  });
+      return {
+        id: doc.id,
+        projectId: data.projectId || null,
+        provider: data.provider,
+        model: data.model,
+        kind: data.kind,
+        promptTokens: data.promptTokens ?? null,
+        completionTokens: data.completionTokens ?? null,
+        totalTokens: data.totalTokens ?? null,
+        status: data.status,
+        error: data.error || null,
+        createdAt: data.createdAt,
+      } as UsageRecord;
+    });
 }
 
 /* ------------------------------------------------------------------ */
 /* Admin                                                               */
 /* ------------------------------------------------------------------ */
 
-export async function listAllUsers(): Promise<Array<{ uid: string; email: string | null; displayName: string | null; role: string; createdAt: string; projectCount: number }>> {
+export async function listAllUsers(): Promise<
+  Array<{
+    uid: string;
+    email: string | null;
+    displayName: string | null;
+    role: string;
+    createdAt: string;
+    projectCount: number;
+  }>
+> {
   const snap = await db().collection('users').orderBy('createdAt', 'desc').limit(200).get();
   const users = await Promise.all(
     snap.docs.map(async (doc) => {
@@ -678,10 +704,39 @@ export interface AdminOverview {
   providerUsage: Array<{ provider: string; count: number; errors: number }>;
   modelUsage: Array<{ model: string; count: number }>;
   dailyUsage: Array<{ date: string; count: number; errors: number }>;
-  recentUsers: Array<{ uid: string; email: string | null; displayName: string | null; role: string; status: string; createdAt: string }>;
-  recentProjects: Array<{ id: string; name: string; ownerUid: string; ownerEmail: string | null; fileCount: number; createdAt: string; updatedAt: string }>;
-  recentActivity: Array<{ id: string; adminUid: string; action: string; target: string; result: string; createdAt: string }>;
-  recentFailures: Array<{ id: string; provider: string; model: string; kind: string; error: string | null; createdAt: string }>;
+  recentUsers: Array<{
+    uid: string;
+    email: string | null;
+    displayName: string | null;
+    role: string;
+    status: string;
+    createdAt: string;
+  }>;
+  recentProjects: Array<{
+    id: string;
+    name: string;
+    ownerUid: string;
+    ownerEmail: string | null;
+    fileCount: number;
+    createdAt: string;
+    updatedAt: string;
+  }>;
+  recentActivity: Array<{
+    id: string;
+    adminUid: string;
+    action: string;
+    target: string;
+    result: string;
+    createdAt: string;
+  }>;
+  recentFailures: Array<{
+    id: string;
+    provider: string;
+    model: string;
+    kind: string;
+    error: string | null;
+    createdAt: string;
+  }>;
   systemHealth: { database: 'ok' | 'error'; encryptionConfigured: boolean; firestoreProject: string | null };
 }
 
@@ -707,10 +762,22 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     db().collection('adminLogs').limit(100).get(),
   ]);
 
-  const users: Array<Record<string, any>> = usersSnap.docs.map((doc) => ({ uid: doc.id, ...(doc.data() as Record<string, any>) }));
-  const projects: Array<Record<string, any>> = projectsSnap.docs.map((doc) => ({ id: doc.id, ...(doc.data() as Record<string, any>) }));
-  const usage: Array<Record<string, any>> = usageSnap.docs.map((doc) => ({ id: doc.id, ...(doc.data() as Record<string, any>) }));
-  const logs: Array<Record<string, any>> = logsSnap.docs.map((doc) => ({ id: doc.id, ...(doc.data() as Record<string, any>) }));
+  const users: Array<Record<string, any>> = usersSnap.docs.map((doc) => ({
+    uid: doc.id,
+    ...(doc.data() as Record<string, any>),
+  }));
+  const projects: Array<Record<string, any>> = projectsSnap.docs.map((doc) => ({
+    id: doc.id,
+    ...(doc.data() as Record<string, any>),
+  }));
+  const usage: Array<Record<string, any>> = usageSnap.docs.map((doc) => ({
+    id: doc.id,
+    ...(doc.data() as Record<string, any>),
+  }));
+  const logs: Array<Record<string, any>> = logsSnap.docs.map((doc) => ({
+    id: doc.id,
+    ...(doc.data() as Record<string, any>),
+  }));
 
   const today = new Date().toISOString().slice(0, 10);
   const providerMap = new Map<string, { count: number; errors: number }>();
@@ -725,18 +792,22 @@ export async function getAdminOverview(): Promise<AdminOverview> {
 
     const p = providerMap.get(provider) || { count: 0, errors: 0 };
     p.count += 1;
+
     if (failed) {
       p.errors += 1;
     }
+
     providerMap.set(provider, p);
 
     modelMap.set(model, (modelMap.get(model) || 0) + 1);
 
     const d = dailyMap.get(date) || { count: 0, errors: 0 };
     d.count += 1;
+
     if (failed) {
       d.errors += 1;
     }
+
     dailyMap.set(date, d);
   }
 
@@ -754,7 +825,8 @@ export async function getAdminOverview(): Promise<AdminOverview> {
       projectsToday: projects.filter((p) => String(isoDate(p.createdAt)).slice(0, 10) === today).length,
       totalGenerations,
       failedGenerations: failures.length,
-      successRate: totalGenerations > 0 ? Math.round(((totalGenerations - failures.length) / totalGenerations) * 100) : 100,
+      successRate:
+        totalGenerations > 0 ? Math.round(((totalGenerations - failures.length) / totalGenerations) * 100) : 100,
     },
     providerUsage: [...providerMap.entries()]
       .map(([provider, value]) => ({ provider, ...value }))
@@ -821,7 +893,16 @@ export async function getAdminOverview(): Promise<AdminOverview> {
 }
 
 export async function listAllProjects(): Promise<
-  Array<{ id: string; name: string; description?: string; ownerUid: string; ownerEmail: string | null; fileCount: number; createdAt: string; updatedAt: string }>
+  Array<{
+    id: string;
+    name: string;
+    description?: string;
+    ownerUid: string;
+    ownerEmail: string | null;
+    fileCount: number;
+    createdAt: string;
+    updatedAt: string;
+  }>
 > {
   const [projectsSnap, usersSnap] = await Promise.all([
     db().collection('projects').limit(1000).get(),
@@ -847,10 +928,7 @@ export async function listAllProjects(): Promise<
 }
 
 export async function setUserStatus(uid: string, status: 'active' | 'suspended'): Promise<void> {
-  await db()
-    .collection('users')
-    .doc(uid)
-    .set({ status, updatedAt: now() }, { merge: true });
+  await db().collection('users').doc(uid).set({ status, updatedAt: now() }, { merge: true });
 }
 
 export interface SystemSettings {
@@ -876,7 +954,9 @@ export async function getSystemSettings(): Promise<SystemSettings> {
   };
 }
 
-export async function updateSystemSettings(patch: Partial<Pick<SystemSettings, 'appName' | 'enabledProviders' | 'maintenanceMode' | 'registrationOpen'>>): Promise<SystemSettings> {
+export async function updateSystemSettings(
+  patch: Partial<Pick<SystemSettings, 'appName' | 'enabledProviders' | 'maintenanceMode' | 'registrationOpen'>>,
+): Promise<SystemSettings> {
   const ref = db().collection('system').doc('settings');
   await ref.set({ ...patch, updatedAt: now() }, { merge: true });
 

@@ -42,7 +42,9 @@ interface ModelSelection {
 type SyncState = 'idle' | 'saving' | 'saved' | 'error';
 
 function buildInitialMessages(stored: StoredMessage[]): Message[] {
-  const cleaned = stored.filter((message) => message.role === 'user' || message.role === 'assistant').map((m) => ({ ...m }));
+  const cleaned = stored
+    .filter((message) => message.role === 'user' || message.role === 'assistant')
+    .map((m) => ({ ...m }));
 
   // Remove dangling auto-feedback prompts that never received an assistant reply (e.g. the tab was closed mid-run).
   while (
@@ -119,7 +121,9 @@ function WorkspaceContent({ user }: { user: User }) {
           apiJson<{ project: ProjectRecord }>(`/api/projects/${id}`),
           apiJson<{ files: StoredFile[] }>(`/api/projects/${id}/files`),
           apiJson<{ messages: StoredMessage[] }>(`/api/projects/${id}/messages`),
-          apiJson<{ providers: PublicProvider[]; defaults: { providerId: string | null; model: string | null } }>('/api/providers'),
+          apiJson<{ providers: PublicProvider[]; defaults: { providerId: string | null; model: string | null } }>(
+            '/api/providers',
+          ),
           apiJson<{ profile: UserProfile }>('/api/me'),
         ]);
 
@@ -131,7 +135,11 @@ function WorkspaceContent({ user }: { user: User }) {
         const messages = buildInitialMessages(messagesResponse.messages);
 
         await workbenchStore.loadProjectIntoWorkspace(
-          filesResponse.files.map((file) => ({ path: file.path, content: file.content || '', isBinary: Boolean(file.isBinary) })),
+          filesResponse.files.map((file) => ({
+            path: file.path,
+            content: file.content || '',
+            isBinary: Boolean(file.isBinary),
+          })),
         );
 
         if (cancelled) {
@@ -145,7 +153,11 @@ function WorkspaceContent({ user }: { user: User }) {
         setInitialFileCount(filesResponse.files.length);
         setFileCount(filesResponse.files.length);
         setSelection({
-          providerId: loadedProject.providerId || meResponse.profile.defaultProviderId || providersResponse.providers[0]?.id || null,
+          providerId:
+            loadedProject.providerId ||
+            meResponse.profile.defaultProviderId ||
+            providersResponse.providers[0]?.id ||
+            null,
           model: loadedProject.model || meResponse.profile.defaultModel || null,
         });
         workbenchStore.setShowWorkbench(filesResponse.files.length > 0 || messages.length > 0);
@@ -318,7 +330,8 @@ function WorkspaceContent({ user }: { user: User }) {
   );
 
   const effectiveModel = useMemo(() => {
-    const candidate = selection.model || (selection.providerId === profile?.defaultProviderId ? profile?.defaultModel : null);
+    const candidate =
+      selection.model || (selection.providerId === profile?.defaultProviderId ? profile?.defaultModel : null);
 
     if (candidate) {
       return candidate;
@@ -396,7 +409,11 @@ function WorkspaceContent({ user }: { user: User }) {
                 value={selectedValue}
                 onChange={(event) => handleModelChange(event.target.value)}
                 className="max-w-[220px] sm:max-w-[320px] px-2.5 py-1.5 rounded-lg bg-hera-elements-background-depth-1 border border-hera-elements-borderColor text-xs outline-none focus:border-hera-elements-borderColorActive font-mono"
-                title={fallbackToDefault ? 'Using account default — changing this sets a model for this project' : 'Model for this project'}
+                title={
+                  fallbackToDefault
+                    ? 'Using account default — changing this sets a model for this project'
+                    : 'Model for this project'
+                }
               >
                 {fallbackToDefault && (
                   <option value={selectedValue} disabled>
@@ -430,7 +447,9 @@ function WorkspaceContent({ user }: { user: User }) {
                   onClick={() => setMobilePane('chat')}
                   className={classNames(
                     'px-2.5 py-1 rounded-md text-xs border-0 cursor-pointer',
-                    mobilePane === 'chat' ? 'bg-hera-elements-item-backgroundAccent text-hera-elements-item-contentAccent' : 'bg-transparent text-hera-elements-textSecondary',
+                    mobilePane === 'chat'
+                      ? 'bg-hera-elements-item-backgroundAccent text-hera-elements-item-contentAccent'
+                      : 'bg-transparent text-hera-elements-textSecondary',
                   )}
                 >
                   Chat
@@ -440,7 +459,9 @@ function WorkspaceContent({ user }: { user: User }) {
                   onClick={() => setMobilePane('code')}
                   className={classNames(
                     'px-2.5 py-1 rounded-md text-xs border-0 cursor-pointer',
-                    mobilePane === 'code' ? 'bg-hera-elements-item-backgroundAccent text-hera-elements-item-contentAccent' : 'bg-transparent text-hera-elements-textSecondary',
+                    mobilePane === 'code'
+                      ? 'bg-hera-elements-item-backgroundAccent text-hera-elements-item-contentAccent'
+                      : 'bg-transparent text-hera-elements-textSecondary',
                   )}
                 >
                   Code
@@ -509,7 +530,8 @@ function WorkspaceContent({ user }: { user: User }) {
                 )}
                 {syncState === 'saved' && (
                   <>
-                    <span className="i-ph:check text-hera-elements-icon-success" /> Saved · {fileCount} file{fileCount === 1 ? '' : 's'}
+                    <span className="i-ph:check text-hera-elements-icon-success" /> Saved · {fileCount} file
+                    {fileCount === 1 ? '' : 's'}
                   </>
                 )}
                 {syncState === 'error' && <span className="text-red-300">Save failed — will retry on next change</span>}
@@ -523,7 +545,8 @@ function WorkspaceContent({ user }: { user: User }) {
 
             {!aiReady && (
               <div className="shrink-0 px-4 py-3 border-b border-yellow-500/30 bg-yellow-500/10 text-xs text-yellow-200 leading-relaxed">
-                Hera needs an AI provider to build. Connect one (or finish selecting a provider and model), then come back to this project.{' '}
+                Hera needs an AI provider to build. Connect one (or finish selecting a provider and model), then come
+                back to this project.{' '}
                 <Link to="/providers" className="underline text-yellow-100">
                   Go to providers
                 </Link>
@@ -554,7 +577,9 @@ function WorkspaceContent({ user }: { user: User }) {
           </aside>
 
           {showWorkbench && hasWorkspaceContent && (
-            <section className={classNames('flex-1 min-w-0 min-h-0 h-full', mobilePane === 'chat' ? 'max-md:hidden' : '')}>
+            <section
+              className={classNames('flex-1 min-w-0 min-h-0 h-full', mobilePane === 'chat' ? 'max-md:hidden' : '')}
+            >
               <Workbench chatStarted={hasWorkspaceContent} />
             </section>
           )}

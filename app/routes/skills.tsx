@@ -33,7 +33,8 @@ const BUILT_IN_SKILLS: Skill[] = [
     name: 'Landing page',
     description: 'Create a high-converting marketing page with hero, features, pricing and contact form.',
     category: 'Website',
-    prompt: 'Build a modern responsive landing page with a hero section, features grid, pricing section and contact form.',
+    prompt:
+      'Build a modern responsive landing page with a hero section, features grid, pricing section and contact form.',
     enabled: true,
   },
   {
@@ -41,7 +42,8 @@ const BUILT_IN_SKILLS: Skill[] = [
     name: 'Admin dashboard',
     description: 'Build a data-rich dashboard with sidebar navigation, tables, filters and summary cards.',
     category: 'App',
-    prompt: 'Build a dark admin dashboard with a sidebar, summary stat cards, searchable table, filters and responsive mobile layout.',
+    prompt:
+      'Build a dark admin dashboard with a sidebar, summary stat cards, searchable table, filters and responsive mobile layout.',
     enabled: true,
   },
   {
@@ -91,7 +93,14 @@ function SkillsContent({ user }: { user: User }) {
     try {
       await apiJson('/api/skills', {
         method: 'POST',
-        body: JSON.stringify({ intent: 'create', name, description, category, prompt, importJson: importJson || undefined }),
+        body: JSON.stringify({
+          intent: 'create',
+          name,
+          description,
+          category,
+          prompt,
+          importJson: importJson || undefined,
+        }),
       });
       setName('');
       setDescription('');
@@ -113,7 +122,9 @@ function SkillsContent({ user }: { user: User }) {
         method: 'POST',
         body: JSON.stringify({ intent: 'update', id: skill.id, enabled: !skill.enabled }),
       });
-      setSkills((current) => current.map((item) => (item.id === skill.id ? { ...item, enabled: !item.enabled } : item)));
+      setSkills((current) =>
+        current.map((item) => (item.id === skill.id ? { ...item, enabled: !item.enabled } : item)),
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not update the skill.');
     }
@@ -299,8 +310,14 @@ function SkillsContent({ user }: { user: User }) {
       </div>
 
       {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setSelected(null)}>
-          <div className="w-full max-w-lg rounded-2xl border border-[#292929] bg-[#151515] p-6" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setSelected(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-[#292929] bg-[#151515] p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-white">{selected.name}</h3>
               <button

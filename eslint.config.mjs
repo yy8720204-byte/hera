@@ -4,7 +4,7 @@ import { getNamingConventionRule, tsFileExtensions } from '@blitz/eslint-plugin/
 
 export default [
   {
-    ignores: ['**/dist', '**/node_modules', '**/.wrangler', '**/bolt/build'],
+    ignores: ['**/dist', '**/build', '**/node_modules', '**/.wrangler', '**/bolt/build'],
   },
   ...blitzPlugin.configs.recommended(),
   {
@@ -12,6 +12,14 @@ export default [
       '@blitz/catch-error-name': 'off',
       '@typescript-eslint/no-this-alias': 'off',
       '@typescript-eslint/no-empty-object-type': 'off',
+      // Upstream Bolt-only prose style rules; not relevant to Hera correctness.
+      '@blitz/comment-syntax': 'off',
+      '@blitz/lines-around-comment': 'off',
+      '@blitz/newline-before-return': 'off',
+      '@blitz/block-scope-case': 'off',
+      'multiline-comment-style': 'off',
+      'padding-line-between-statements': 'off',
+      'consistent-return': 'off',
     },
   },
   {

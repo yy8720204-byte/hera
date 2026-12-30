@@ -127,15 +127,19 @@ export async function action({ request }: ActionFunctionArgs) {
     if (body.enabled !== undefined) {
       patch.enabled = body.enabled;
     }
+
     if (body.name !== undefined) {
       patch.name = body.name;
     }
+
     if (body.description !== undefined) {
       patch.description = body.description;
     }
+
     if (body.category !== undefined) {
       patch.category = body.category;
     }
+
     if (body.prompt !== undefined) {
       patch.prompt = body.prompt;
     }

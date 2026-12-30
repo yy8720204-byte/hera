@@ -51,10 +51,31 @@ interface Overview {
   providerUsage: Array<{ provider: string; count: number; errors: number }>;
   modelUsage: Array<{ model: string; count: number }>;
   dailyUsage: Array<{ date: string; count: number; errors: number }>;
-  recentUsers: Array<{ uid: string; email: string | null; displayName: string | null; role: string; status: string; createdAt: string }>;
+  recentUsers: Array<{
+    uid: string;
+    email: string | null;
+    displayName: string | null;
+    role: string;
+    status: string;
+    createdAt: string;
+  }>;
   recentProjects: AdminProjectRow[];
-  recentActivity: Array<{ id: string; adminUid: string; action: string; target: string; result: string; createdAt: string }>;
-  recentFailures: Array<{ id: string; provider: string; model: string; kind: string; error: string | null; createdAt: string }>;
+  recentActivity: Array<{
+    id: string;
+    adminUid: string;
+    action: string;
+    target: string;
+    result: string;
+    createdAt: string;
+  }>;
+  recentFailures: Array<{
+    id: string;
+    provider: string;
+    model: string;
+    kind: string;
+    error: string | null;
+    createdAt: string;
+  }>;
   systemHealth: { database: 'ok' | 'error'; encryptionConfigured: boolean; firestoreProject: string | null };
 }
 
@@ -159,7 +180,9 @@ function AdminContent({ user }: { user: User }) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold text-white">Admin dashboard</h1>
-            <p className="mt-1 text-sm text-[#A1A1AA]">Real-time data from your Firebase project. Server-side admin access only.</p>
+            <p className="mt-1 text-sm text-[#A1A1AA]">
+              Real-time data from your Firebase project. Server-side admin access only.
+            </p>
           </div>
           <button
             type="button"
@@ -177,7 +200,9 @@ function AdminContent({ user }: { user: User }) {
               type="button"
               onClick={() => setTab(item)}
               className={`px-3.5 py-2 text-sm whitespace-nowrap border-0 border-b-2 bg-transparent cursor-pointer transition-colors ${
-                tab === item ? 'border-[#168BFF] text-white font-medium' : 'border-transparent text-[#A1A1AA] hover:text-white'
+                tab === item
+                  ? 'border-[#168BFF] text-white font-medium'
+                  : 'border-transparent text-[#A1A1AA] hover:text-white'
               }`}
             >
               {item}
@@ -189,9 +214,21 @@ function AdminContent({ user }: { user: User }) {
           <div className="mt-6 space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <Stat label="Total users" value={overview.stats.totalUsers} hint={`${overview.stats.admins} admins`} />
-              <Stat label="Active users" value={overview.stats.activeUsers} hint={`${overview.stats.suspendedUsers} suspended`} />
-              <Stat label="Total projects" value={overview.stats.totalProjects} hint={`${overview.stats.projectsToday} created today`} />
-              <Stat label="AI generations" value={overview.stats.totalGenerations} hint={`${overview.stats.successRate}% success`} />
+              <Stat
+                label="Active users"
+                value={overview.stats.activeUsers}
+                hint={`${overview.stats.suspendedUsers} suspended`}
+              />
+              <Stat
+                label="Total projects"
+                value={overview.stats.totalProjects}
+                hint={`${overview.stats.projectsToday} created today`}
+              />
+              <Stat
+                label="AI generations"
+                value={overview.stats.totalGenerations}
+                hint={`${overview.stats.successRate}% success`}
+              />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -200,7 +237,9 @@ function AdminContent({ user }: { user: User }) {
                 <div className="mt-4 space-y-2.5 text-sm">
                   <div className="flex items-center justify-between">
                     <span className="text-[#A1A1AA]">Firestore database</span>
-                    <span className="text-green-400">{overview.systemHealth.database === 'ok' ? 'Connected' : 'Error'}</span>
+                    <span className="text-green-400">
+                      {overview.systemHealth.database === 'ok' ? 'Connected' : 'Error'}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-[#A1A1AA]">Provider key encryption</span>
@@ -210,7 +249,9 @@ function AdminContent({ user }: { user: User }) {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-[#A1A1AA]">Firebase project</span>
-                    <span className="font-mono text-xs text-white">{overview.systemHealth.firestoreProject || 'unknown'}</span>
+                    <span className="font-mono text-xs text-white">
+                      {overview.systemHealth.firestoreProject || 'unknown'}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-[#A1A1AA]">Generation failures</span>
@@ -233,7 +274,9 @@ function AdminContent({ user }: { user: User }) {
                         <div className="flex-1 h-2 rounded-full bg-[#101010] overflow-hidden">
                           <div
                             className="h-full bg-[#168BFF] rounded-full"
-                            style={{ width: `${Math.min(100, (item.count / Math.max(1, overview.stats.totalGenerations)) * 100)}%` }}
+                            style={{
+                              width: `${Math.min(100, (item.count / Math.max(1, overview.stats.totalGenerations)) * 100)}%`,
+                            }}
                           />
                         </div>
                         <span className="text-xs text-[#A1A1AA] w-24 text-right">
@@ -270,8 +313,12 @@ function AdminContent({ user }: { user: User }) {
                   ) : (
                     overview.recentFailures.map((f) => (
                       <div key={f.id} className="text-xs border-b border-[#292929] pb-2 last:border-0">
-                        <span className="text-amber-300">{f.provider} · {f.model}</span>
-                        <p className="mt-0.5 text-[#A1A1AA] truncate" title={f.error || ''}>{f.error || 'Unknown error'}</p>
+                        <span className="text-amber-300">
+                          {f.provider} · {f.model}
+                        </span>
+                        <p className="mt-0.5 text-[#A1A1AA] truncate" title={f.error || ''}>
+                          {f.error || 'Unknown error'}
+                        </p>
                       </div>
                     ))
                   )}
@@ -349,7 +396,11 @@ function AdminContent({ user }: { user: User }) {
                           onClick={() =>
                             mutate(
                               `status:${row.uid}`,
-                              { intent: 'setStatus', uid: row.uid, status: row.status === 'suspended' ? 'active' : 'suspended' },
+                              {
+                                intent: 'setStatus',
+                                uid: row.uid,
+                                status: row.status === 'suspended' ? 'active' : 'suspended',
+                              },
                               `Updated account status for ${row.email || row.uid}.`,
                             )
                           }
@@ -370,7 +421,8 @@ function AdminContent({ user }: { user: User }) {
           <div className="mt-6 rounded-xl border border-[#292929] bg-[#151515] p-5">
             <h2 className="text-sm font-semibold text-white">Global provider availability</h2>
             <p className="mt-1 text-xs text-[#A1A1AA]">
-              Disabled providers cannot be saved or used for generation. Users&apos; private BYOK keys are never visible here.
+              Disabled providers cannot be saved or used for generation. Users&apos; private BYOK keys are never visible
+              here.
             </p>
             <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
               {PROVIDER_OPTIONS.map((option) => {
@@ -378,7 +430,10 @@ function AdminContent({ user }: { user: User }) {
                 const usage = overview.providerUsage.find((p) => p.provider === option.value);
 
                 return (
-                  <div key={option.value} className="flex items-center justify-between gap-3 rounded-lg border border-[#292929] bg-[#101010] p-3.5">
+                  <div
+                    key={option.value}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-[#292929] bg-[#101010] p-3.5"
+                  >
                     <div>
                       <div className="text-sm font-medium text-white">{option.label}</div>
                       <div className="text-xs text-[#A1A1AA]">
@@ -392,7 +447,11 @@ function AdminContent({ user }: { user: User }) {
                         const next = enabled
                           ? settings.enabledProviders.filter((p) => p !== option.value)
                           : [...settings.enabledProviders, option.value];
-                        void mutate(`provider:${option.value}`, { intent: 'updateSettings', enabledProviders: next }, 'Provider availability updated.');
+                        void mutate(
+                          `provider:${option.value}`,
+                          { intent: 'updateSettings', enabledProviders: next },
+                          'Provider availability updated.',
+                        );
                       }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium border-0 cursor-pointer disabled:opacity-50 ${
                         enabled ? 'bg-[#168BFF] text-white' : 'bg-[#292929] text-[#A1A1AA]'
@@ -464,9 +523,16 @@ function AdminContent({ user }: { user: User }) {
               ) : (
                 <div className="mt-5 flex items-end gap-2 h-40">
                   {overview.dailyUsage.map((day) => (
-                    <div key={day.date} className="flex-1 flex flex-col items-center gap-1.5" title={`${day.date}: ${day.count} requests, ${day.errors} errors`}>
+                    <div
+                      key={day.date}
+                      className="flex-1 flex flex-col items-center gap-1.5"
+                      title={`${day.date}: ${day.count} requests, ${day.errors} errors`}
+                    >
                       <div className="w-full flex flex-col justify-end h-32 rounded-t bg-[#101010] overflow-hidden">
-                        <div className="bg-[#168BFF] rounded-t" style={{ height: `${Math.max(4, (day.count / maxDaily) * 100)}%` }} />
+                        <div
+                          className="bg-[#168BFF] rounded-t"
+                          style={{ height: `${Math.max(4, (day.count / maxDaily) * 100)}%` }}
+                        />
                       </div>
                       <span className="text-[10px] text-[#A1A1AA]">{day.date.slice(5)}</span>
                     </div>
@@ -481,7 +547,10 @@ function AdminContent({ user }: { user: User }) {
                   <p className="text-sm text-[#A1A1AA]">No model usage recorded.</p>
                 ) : (
                   overview.modelUsage.map((m) => (
-                    <div key={m.model} className="flex items-center justify-between text-sm border-b border-[#292929] pb-2 last:border-0">
+                    <div
+                      key={m.model}
+                      className="flex items-center justify-between text-sm border-b border-[#292929] pb-2 last:border-0"
+                    >
                       <span className="font-mono text-white/90 truncate">{m.model}</span>
                       <span className="text-[#A1A1AA]">{m.count}</span>
                     </div>
@@ -500,7 +569,10 @@ function AdminContent({ user }: { user: User }) {
                 <p className="text-sm text-[#A1A1AA]">No administrative actions recorded yet.</p>
               ) : (
                 overview.recentActivity.map((log) => (
-                  <div key={log.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs border-b border-[#292929] pb-2 last:border-0">
+                  <div
+                    key={log.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs border-b border-[#292929] pb-2 last:border-0"
+                  >
                     <div>
                       <span className="text-white font-medium">{log.action}</span>
                       <span className="mx-2 text-[#A1A1AA]">·</span>

@@ -58,6 +58,7 @@ function ProjectSettingsContent({ user }: { user: User }) {
 
   const handleProviderChange = (nextId: string) => {
     setProviderId(nextId);
+
     const nextProvider = providers.find((provider) => provider.id === nextId);
     setModel(nextProvider?.models[0] || '');
   };
@@ -110,7 +111,10 @@ function ProjectSettingsContent({ user }: { user: User }) {
   return (
     <AppShell user={user} active="/dashboard">
       <div className="max-w-3xl mx-auto">
-        <Link to="/dashboard" className="text-xs text-hera-elements-textSecondary hover:text-hera-elements-textPrimary no-underline">
+        <Link
+          to="/dashboard"
+          className="text-xs text-hera-elements-textSecondary hover:text-hera-elements-textPrimary no-underline"
+        >
           ← Back to projects
         </Link>
         <h1 className="mt-2 text-2xl font-semibold">Project settings</h1>
@@ -154,7 +158,8 @@ function ProjectSettingsContent({ user }: { user: User }) {
               <section className="rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-5 space-y-4">
                 <h2 className="text-sm font-semibold">AI model for this project</h2>
                 <p className="text-xs text-hera-elements-textTertiary">
-                  Leave as account default to follow your default model. You can also switch models from the workspace header.
+                  Leave as account default to follow your default model. You can also switch models from the workspace
+                  header.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="block">

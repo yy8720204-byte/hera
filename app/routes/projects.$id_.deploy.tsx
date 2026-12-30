@@ -87,7 +87,10 @@ function DeployContent({ user }: { user: User }) {
   return (
     <AppShell user={user} active="/dashboard">
       <div className="max-w-3xl mx-auto">
-        <Link to="/dashboard" className="text-xs text-hera-elements-textSecondary hover:text-hera-elements-textPrimary no-underline">
+        <Link
+          to="/dashboard"
+          className="text-xs text-hera-elements-textSecondary hover:text-hera-elements-textPrimary no-underline"
+        >
           ← Back to projects
         </Link>
         <h1 className="mt-2 text-2xl font-semibold">Export &amp; deployments</h1>
@@ -110,7 +113,8 @@ function DeployContent({ user }: { user: User }) {
                 <div>
                   <h2 className="text-sm font-semibold">{project.name}</h2>
                   <p className="mt-1 text-xs text-hera-elements-textTertiary">
-                    {project.fileCount} saved file{project.fileCount === 1 ? '' : 's'} · last updated {formatDateTime(project.updatedAt)}
+                    {project.fileCount} saved file{project.fileCount === 1 ? '' : 's'} · last updated{' '}
+                    {formatDateTime(project.updatedAt)}
                   </p>
                 </div>
                 <span className="text-[11px] px-2.5 py-1 rounded-full bg-hera-elements-item-backgroundActive text-hera-elements-textSecondary">
@@ -121,9 +125,10 @@ function DeployContent({ user }: { user: User }) {
               <div className="mt-5 pt-5 border-t border-hera-elements-borderColor">
                 <h3 className="text-sm font-medium">Download source ZIP</h3>
                 <p className="mt-1.5 text-xs text-hera-elements-textSecondary leading-relaxed">
-                  Exports the files that are saved to your project (newest synced version). Dependency folders, build output, lockfiles and{' '}
-                  <code className="kdb">.env*</code> files are excluded on purpose. Run <code className="kdb">npm install</code> and{' '}
-                  <code className="kdb">npm run dev</code> after extracting to run it locally.
+                  Exports the files that are saved to your project (newest synced version). Dependency folders, build
+                  output, lockfiles and <code className="kdb">.env*</code> files are excluded on purpose. Run{' '}
+                  <code className="kdb">npm install</code> and <code className="kdb">npm run dev</code> after extracting
+                  to run it locally.
                 </p>
                 <button
                   type="button"
@@ -143,15 +148,21 @@ function DeployContent({ user }: { user: User }) {
             <section className="rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-5">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold">Deployment integrations</h2>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-yellow-500/15 text-yellow-200">Not connected</span>
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-yellow-500/15 text-yellow-200">
+                  Not connected
+                </span>
               </div>
               <p className="mt-2 text-sm text-hera-elements-textSecondary leading-relaxed">
-                This build of Hera does not include one-click deployment to hosting providers yet, so no deploy buttons are shown that would
-                fail or pretend to succeed. Hera&apos;s server exposes a deployment adapter interface for adding providers later; until then,
-                use the ZIP export above with your hosting provider of choice.
+                This build of Hera does not include one-click deployment to hosting providers yet, so no deploy buttons
+                are shown that would fail or pretend to succeed. Hera&apos;s server exposes a deployment adapter
+                interface for adding providers later; until then, use the ZIP export above with your hosting provider of
+                choice.
               </p>
               <ul className="mt-3 space-y-1.5 text-xs text-hera-elements-textTertiary list-disc pl-5">
-                <li>Static sites: export the ZIP, run <code className="kdb">npm run build</code>, upload the output folder.</li>
+                <li>
+                  Static sites: export the ZIP, run <code className="kdb">npm run build</code>, upload the output
+                  folder.
+                </li>
                 <li>Full-stack apps: export the ZIP and deploy with your existing CI/CD pipeline.</li>
                 <li>Desktop packaging is planned after the web MVP and is not part of this build.</li>
               </ul>

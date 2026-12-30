@@ -69,7 +69,10 @@ export function ContinueWithGoogleButton({ label = 'Continue with Google' }: { l
         {busy ? 'Opening Google…' : label}
       </button>
       {error && (
-        <div className="mt-2 text-xs rounded-lg border border-red-500/40 bg-red-500/10 text-red-300 px-3 py-2" role="alert">
+        <div
+          className="mt-2 text-xs rounded-lg border border-red-500/40 bg-red-500/10 text-red-300 px-3 py-2"
+          role="alert"
+        >
           {error}
         </div>
       )}

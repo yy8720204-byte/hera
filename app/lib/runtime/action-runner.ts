@@ -1,4 +1,4 @@
-import type { WebContainer, WebContainerProcess } from '@webcontainer/api';
+import type { WebContainer } from '@webcontainer/api';
 import { map, type MapStore } from 'nanostores';
 import * as nodePath from 'path-browserify';
 import type { BoltAction } from '~/types/actions';
@@ -28,7 +28,9 @@ export type FailedActionState = BoltAction &
 
 export type ActionState = BaseActionState | FailedActionState;
 
-type BaseActionUpdate = Partial<Pick<BaseActionState, 'status' | 'abort' | 'executed' | 'output' | 'exitCode' | 'longRunning'>>;
+type BaseActionUpdate = Partial<
+  Pick<BaseActionState, 'status' | 'abort' | 'executed' | 'output' | 'exitCode' | 'longRunning'>
+>;
 
 export type ActionStateUpdate =
   | BaseActionUpdate
@@ -214,7 +216,9 @@ export class ActionRunner {
 
   /** True while any action is pending or running. */
   hasActiveActions(): boolean {
-    return Object.values(this.actions.get()).some((action) => action.status === 'pending' || action.status === 'running');
+    return Object.values(this.actions.get()).some(
+      (action) => action.status === 'pending' || action.status === 'running',
+    );
   }
 
   getActionStates(): ActionState[] {
@@ -295,7 +299,10 @@ export class ActionRunner {
     const longRunning = isLongRunningCommand(command);
 
     this.#callbacks.onLog?.({ type: 'command', text: `$ ${command}` });
-    this.#callbacks.onLog?.({ type: 'info', text: longRunning ? 'Starting long-running process (dev server)...' : 'Running command...' });
+    this.#callbacks.onLog?.({
+      type: 'info',
+      text: longRunning ? 'Starting long-running process (dev server)...' : 'Running command...',
+    });
 
     const process = await webcontainer.spawn('jsh', ['-c', command], {
       env: { npm_config_yes: 'true', CI: '1', NO_COLOR: '1' },
@@ -343,7 +350,8 @@ export class ActionRunner {
 
     try {
       if (longRunning) {
-        const devReadyPattern = /(Local:\s*https?:\/\/|ready in \d+|server (is )?(running|listening)|Listening on|started server)/i;
+        const devReadyPattern =
+          /(Local:\s*https?:\/\/|ready in \d+|server (is )?(running|listening)|Listening on|started server)/i;
         const startedAt = Date.now();
 
         while (!finished && !action.abortSignal.aborted && Date.now() - startedAt < DEV_SERVER_GRACE_MS) {
@@ -380,6 +388,7 @@ export class ActionRunner {
       }
 
       await reader;
+
       const trimmed = output.trim();
 
       if (exitCode !== 0) {
@@ -483,7 +492,12 @@ export class ActionRunner {
       }
     }
 
-    this.#updateAction(actionId, { output: matches.length > 0 ? `Search results for "${query}" (${matches.length}):\n${matches.join('\n')}` : `No matches found for "${query}".` });
+    this.#updateAction(actionId, {
+      output:
+        matches.length > 0
+          ? `Search results for "${query}" (${matches.length}):\n${matches.join('\n')}`
+          : `No matches found for "${query}".`,
+    });
     this.#callbacks.onLog?.({ type: 'tool', text: `Searched "${query}" — ${matches.length} match(es)` });
   }
 

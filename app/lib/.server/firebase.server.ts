@@ -22,7 +22,9 @@ export function getFirebaseApp(): App {
   }
 
   const projectId =
-    process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || (isFirebaseEmulator() ? 'hera-ai-local' : undefined);
+    process.env.FIREBASE_PROJECT_ID ||
+    process.env.VITE_FIREBASE_PROJECT_ID ||
+    (isFirebaseEmulator() ? 'hera-ai-local' : undefined);
 
   const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON
     ? process.env.FIREBASE_SERVICE_ACCOUNT_JSON
@@ -60,7 +62,9 @@ interface EmulatorLookupResponse {
   error?: { message?: string };
 }
 
-async function verifyEmulatorToken(idToken: string): Promise<{ uid: string; email?: string; name?: string; picture?: string }> {
+async function verifyEmulatorToken(
+  idToken: string,
+): Promise<{ uid: string; email?: string; name?: string; picture?: string }> {
   const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
 
   if (!authHost) {
@@ -70,14 +74,11 @@ async function verifyEmulatorToken(idToken: string): Promise<{ uid: string; emai
   let response: Response;
 
   try {
-    response = await fetch(
-      `http://${authHost}/identitytoolkit.googleapis.com/v1/accounts:lookup?key=fake-api-key`,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ idToken }),
-      },
-    );
+    response = await fetch(`http://${authHost}/identitytoolkit.googleapis.com/v1/accounts:lookup?key=fake-api-key`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    });
   } catch {
     throw new HttpError(503, 'Authentication service is unavailable. Please try again.');
   }
@@ -184,6 +185,7 @@ export async function requireUser(request: Request): Promise<HeraUser> {
 
 export async function setUserAdminRole(uid: string, role: 'user' | 'admin') {
   await db().collection('users').doc(uid).set({ role, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+
   const auth = getAuth(getFirebaseApp());
   await auth.setCustomUserClaims(uid, { admin: role === 'admin' });
 }

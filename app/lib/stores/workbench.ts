@@ -1,7 +1,12 @@
 import { atom, map, type MapStore, type ReadableAtom, type WritableAtom } from 'nanostores';
 import * as nodePath from 'path-browserify';
 import type { EditorDocument, ScrollPosition } from '~/components/editor/codemirror/CodeMirrorEditor';
-import { ActionRunner, type ActionState, type AgentLogEntry, type ProjectFileSnapshot } from '~/lib/runtime/action-runner';
+import {
+  ActionRunner,
+  type ActionState,
+  type AgentLogEntry,
+  type ProjectFileSnapshot,
+} from '~/lib/runtime/action-runner';
 import type { ActionCallbackData, ArtifactCallbackData } from '~/lib/runtime/message-parser';
 import { webcontainer } from '~/lib/webcontainer';
 import type { ITerminal } from '~/types/terminal';
@@ -169,7 +174,9 @@ export class WorkbenchStore {
       const existing = await container.fs.readdir(WORK_DIR);
 
       for (const entry of existing) {
-        await container.fs.rm(nodePath.posix.join(WORK_DIR, entry), { recursive: true, force: true }).catch(() => undefined);
+        await container.fs
+          .rm(nodePath.posix.join(WORK_DIR, entry), { recursive: true, force: true })
+          .catch(() => undefined);
       }
     } catch {
       // Directory may not exist yet on a fresh container.
@@ -411,7 +418,8 @@ export class WorkbenchStore {
     }
 
     const lines: string[] = [];
-    const errorPattern = /\b(error|failed|failure|cannot find|can't find|not found|is not defined|module not found|syntaxerror|typeerror|referenceerror|eaddrinuse|eacces|command not found|unexpected|exception)\b/i;
+    const errorPattern =
+      /\b(error|failed|failure|cannot find|can't find|not found|is not defined|module not found|syntaxerror|typeerror|referenceerror|eaddrinuse|eacces|command not found|unexpected|exception)\b/i;
 
     for (const action of actions) {
       if (action.type === 'read' || action.type === 'search') {
@@ -425,7 +433,9 @@ export class WorkbenchStore {
 
       if (action.status === 'failed') {
         if (action.type === 'shell') {
-          lines.push(`[shell] \`${action.content.trim().split('\n')[0].slice(0, 160)}\` FAILED:\n${(action.error || action.output || 'Unknown error').slice(0, 3500)}`);
+          lines.push(
+            `[shell] \`${action.content.trim().split('\n')[0].slice(0, 160)}\` FAILED:\n${(action.error || action.output || 'Unknown error').slice(0, 3500)}`,
+          );
         } else if (action.type === 'file' || action.type === 'delete') {
           lines.push(`[${action.type}] ${action.filePath} FAILED: ${action.error || 'Unknown error'}`);
         }

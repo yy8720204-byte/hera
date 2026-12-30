@@ -20,7 +20,13 @@ export function isIgnoredProjectPath(path: string): boolean {
 
   const base = path.split('/').pop() || '';
 
-  if (base === '.env' || base.startsWith('.env.') || base === 'pnpm-lock.yaml' || base === 'package-lock.json' || base === 'yarn.lock') {
+  if (
+    base === '.env' ||
+    base.startsWith('.env.') ||
+    base === 'pnpm-lock.yaml' ||
+    base === 'package-lock.json' ||
+    base === 'yarn.lock'
+  ) {
     return true;
   }
 

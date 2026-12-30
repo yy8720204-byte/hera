@@ -24,8 +24,16 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       zip.file('README.md', `# ${project.name}\n\nExported from Hera AI.\n`);
     }
 
-    const archive = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
-    const safeName = (project.name || 'hera-project').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'hera-project';
+    const archive = await zip.generateAsync({
+      type: 'uint8array',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 6 },
+    });
+    const safeName =
+      (project.name || 'hera-project')
+        .replace(/[^a-zA-Z0-9._-]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 60) || 'hera-project';
 
     return new Response(archive, {
       status: 200,

@@ -206,7 +206,6 @@ function runTest(input: string | string[], outputOrExpectedResult: string | Expe
   expect(result).toEqual(expected.output);
 }
 
-
 describe('StreamingMessageParser Hera extensions', () => {
   it('parses legacy bolt tags when streamed character by character', () => {
     const seen: string[] = [];
@@ -238,8 +237,10 @@ describe('StreamingMessageParser Hera extensions', () => {
     const parser = new StreamingMessageParser({
       artifactElement: () => '',
       callbacks: {
-        onActionOpen: (data) => actions.push({ id: data.actionId, action: data.action as unknown as Record<string, unknown> }),
-        onActionClose: (data) => actions.push({ id: data.actionId, action: data.action as unknown as Record<string, unknown> }),
+        onActionOpen: (data) =>
+          actions.push({ id: data.actionId, action: data.action as unknown as Record<string, unknown> }),
+        onActionClose: (data) =>
+          actions.push({ id: data.actionId, action: data.action as unknown as Record<string, unknown> }),
       },
     });
     const input = [

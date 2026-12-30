@@ -61,9 +61,15 @@ const messageParser = new StreamingMessageParser({
   },
 });
 
-// The parser numbers action ids sequentially per message; use a content-based key when recording history
-// so repeated parses (e.g. dev HMR resets) are idempotent.
-function normalizeHistoricalActionId(data: { messageId: string; actionId: string; action: { type: string; filePath?: string } }): string {
+/*
+ * The parser numbers action ids sequentially per message; use a content-based key when recording history
+ * so repeated parses (e.g. dev HMR resets) are idempotent.
+ */
+function normalizeHistoricalActionId(data: {
+  messageId: string;
+  actionId: string;
+  action: { type: string; filePath?: string };
+}): string {
   if (data.action.type === 'file' || data.action.type === 'delete' || data.action.type === 'read') {
     return `${data.action.type}:${data.action.filePath || ''}`;
   }

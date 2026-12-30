@@ -8,8 +8,10 @@ import { renderHeadToString } from 'remix-island';
 import { Head } from './root';
 import { themeStore } from '~/lib/stores/theme';
 
-// Load `.env` into process.env when running on Node >= 20.12 (real environment variables win).
-// This keeps `pnpm dev`, `pnpm start` and tests consistent without an extra dotenv dependency.
+/*
+ * Load `.env` into process.env when running on Node >= 20.12 (real environment variables win).
+ * This keeps `pnpm dev`, `pnpm start` and tests consistent without an extra dotenv dependency.
+ */
 const loadEnvFile = (process as typeof process & { loadEnvFile?: (path?: string) => void }).loadEnvFile;
 
 if (typeof loadEnvFile === 'function') {
@@ -42,9 +44,11 @@ export default async function handleRequest(
       [readyEvent]() {
         shellSent = true;
 
-        // remix-island renders the head with a second RemixServer pass. With single fetch,
-        // `serverHandoffStream` can only be read once (the main render already locked it),
-        // so strip it for the head-only render.
+        /*
+         * remix-island renders the head with a second RemixServer pass. With single fetch,
+         * `serverHandoffStream` can only be read once (the main render already locked it),
+         * so strip it for the head-only render.
+         */
         const headContext = { ...remixContext, serverHandoffStream: undefined } as unknown as EntryContext;
         const head = renderHeadToString({ request, remixContext: headContext, Head });
 

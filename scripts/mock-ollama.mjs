@@ -35,8 +35,10 @@ Open \`index.html\` to see the page.`;
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    // Collect raw bytes and decode once: concatenating Buffer chunks as strings can split
-    // multi-byte UTF-8 characters across chunk boundaries and corrupt the JSON body.
+    /*
+     * Collect raw bytes and decode once: concatenating Buffer chunks as strings can split
+     * multi-byte UTF-8 characters across chunk boundaries and corrupt the JSON body.
+     */
     const chunks = [];
     req.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
@@ -46,9 +48,11 @@ function readBody(req) {
 
 function chunkText(text, size) {
   const out = [];
+
   for (let i = 0; i < text.length; i += size) {
     out.push(text.slice(i, i + size));
   }
+
   return out;
 }
 
@@ -66,6 +70,7 @@ const server = http.createServer(async (req, res) => {
         models: [{ name: 'mock-model' }, { name: 'mock-stream-error' }, { name: 'mock-error' }],
       }),
     );
+
     return;
   }
 
@@ -77,6 +82,7 @@ const server = http.createServer(async (req, res) => {
         data: [{ id: 'mock-model' }, { id: 'mock-stream-error' }, { id: 'mock-error' }],
       }),
     );
+
     return;
   }
 
@@ -90,8 +96,10 @@ const server = http.createServer(async (req, res) => {
       if (LOG) {
         console.log(JSON.stringify({ invalidJson: String(error), bytes: raw.length, preview: raw.slice(0, 120) }));
       }
+
       res.writeHead(400, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: { message: 'Invalid JSON' } }));
+
       return;
     }
 
@@ -113,6 +121,7 @@ const server = http.createServer(async (req, res) => {
     if (body.model === 'mock-error') {
       res.writeHead(401, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: { message: 'mock provider rejected the credentials' } }));
+
       return;
     }
 
@@ -125,10 +134,15 @@ const server = http.createServer(async (req, res) => {
     const send = (payload) => res.write(`data: ${JSON.stringify(payload)}\n\n`);
 
     if (body.model === 'mock-stream-error') {
-      send({ id: 'mock', object: 'chat.completion.chunk', choices: [{ index: 0, delta: { content: 'Partial answer...' } }] });
+      send({
+        id: 'mock',
+        object: 'chat.completion.chunk',
+        choices: [{ index: 0, delta: { content: 'Partial answer...' } }],
+      });
       send({ error: { message: 'mock mid-stream failure' } });
       res.write('data: [DONE]\n\n');
       res.end();
+
       return;
     }
 
@@ -153,6 +167,7 @@ const server = http.createServer(async (req, res) => {
     });
     res.write('data: [DONE]\n\n');
     res.end();
+
     return;
   }
 
@@ -164,6 +179,7 @@ server.on('clientError', (error, socket) => {
   if (LOG) {
     console.log(JSON.stringify({ clientError: error.code || error.message }));
   }
+
   socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
 });
 

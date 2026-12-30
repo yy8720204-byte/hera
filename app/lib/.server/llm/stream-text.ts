@@ -1,6 +1,6 @@
 import { WORK_DIR } from '~/utils/constants';
 import { getSystemPrompt } from './prompts';
-import { listProjectFiles } from '../data.server';
+import { listProjectFiles } from '~/lib/.server/data.server';
 import { streamProviderChat, type ChatTurn, type ProviderCredentials, type ProviderStreamEvent } from './providers';
 
 export type { ProviderStreamEvent };
@@ -69,7 +69,9 @@ export async function resolveProjectManifest(
   let paths: string[] = [];
 
   if (Array.isArray(clientManifest)) {
-    paths = clientManifest.filter((path): path is string => typeof path === 'string').map((path) => path.replace(/^\.\//, ''));
+    paths = clientManifest
+      .filter((path): path is string => typeof path === 'string')
+      .map((path) => path.replace(/^\.\//, ''));
   }
 
   if (paths.length === 0) {

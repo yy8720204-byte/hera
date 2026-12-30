@@ -1,5 +1,5 @@
-import { redactSecrets } from '../crypto.server';
-import type { ProviderKind } from '../data.server';
+import { redactSecrets } from '~/lib/.server/crypto.server';
+import type { ProviderKind } from '~/lib/.server/data.server';
 
 export interface ProviderCredentials {
   provider: ProviderKind;
@@ -113,7 +113,9 @@ function friendlyHttpError(creds: ProviderCredentials, status: number, body: str
     detail = body;
   }
 
-  detail = redactSecrets(String(detail || '')).replace(/\s+/g, ' ').slice(0, 240);
+  detail = redactSecrets(String(detail || ''))
+    .replace(/\s+/g, ' ')
+    .slice(0, 240);
 
   if (status === 401 || status === 403) {
     return new ProviderError(401, `${label} rejected the API key. Update it in Provider Settings.`);
@@ -124,7 +126,10 @@ function friendlyHttpError(creds: ProviderCredentials, status: number, body: str
   }
 
   if (status === 404) {
-    return new ProviderError(404, `${label} could not find that model or endpoint. Check the model name in Project Settings.`);
+    return new ProviderError(
+      404,
+      `${label} could not find that model or endpoint. Check the model name in Project Settings.`,
+    );
   }
 
   if (status === 400) {
@@ -155,8 +160,6 @@ async function safeFetch(creds: ProviderCredentials, url: string, init: RequestI
 
 /** Fetches available models and validates the credentials in the process. */
 export async function listProviderModels(creds: ProviderCredentials): Promise<string[]> {
-  const label = PROVIDER_LABELS[creds.provider];
-
   if (creds.provider === 'ollama') {
     const base = normalizeOllamaBaseUrl(creds.baseUrl);
     const response = await safeFetch(creds, `${base}/api/tags`, { method: 'GET' });
@@ -167,7 +170,10 @@ export async function listProviderModels(creds: ProviderCredentials): Promise<st
 
     const data = (await response.json()) as { models?: Array<{ name?: string }> };
 
-    return (data.models || []).map((model) => model.name || '').filter(Boolean).sort();
+    return (data.models || [])
+      .map((model) => model.name || '')
+      .filter(Boolean)
+      .sort();
   }
 
   const apiKey = requireKey(creds);
@@ -183,7 +189,10 @@ export async function listProviderModels(creds: ProviderCredentials): Promise<st
 
     const data = (await response.json()) as { data?: Array<{ id?: string }> };
 
-    return (data.data || []).map((model) => model.id || '').filter(Boolean).sort();
+    return (data.data || [])
+      .map((model) => model.id || '')
+      .filter(Boolean)
+      .sort();
   }
 
   if (creds.provider === 'google') {
@@ -202,7 +211,9 @@ export async function listProviderModels(creds: ProviderCredentials): Promise<st
     };
 
     return (data.models || [])
-      .filter((model) => !model.supportedGenerationMethods || model.supportedGenerationMethods.includes('generateContent'))
+      .filter(
+        (model) => !model.supportedGenerationMethods || model.supportedGenerationMethods.includes('generateContent'),
+      )
       .map((model) => (model.name || '').replace(/^models\//, ''))
       .filter(Boolean)
       .sort();
@@ -222,7 +233,11 @@ export async function listProviderModels(creds: ProviderCredentials): Promise<st
   let ids = (data.data || []).map((model) => model.id || '').filter(Boolean);
 
   if (creds.provider === 'openai') {
-    ids = ids.filter((id) => /^(gpt-|o\d|chatgpt-)/.test(id) && !/embedding|tts|whisper|dall-e|audio|realtime|search|transcribe|moderation/i.test(id));
+    ids = ids.filter(
+      (id) =>
+        /^(gpt-|o\d|chatgpt-)/.test(id) &&
+        !/embedding|tts|whisper|dall-e|audio|realtime|search|transcribe|moderation/i.test(id),
+    );
   }
 
   return ids.sort().slice(0, 300);
@@ -237,7 +252,10 @@ export async function validateProvider(creds: ProviderCredentials): Promise<stri
       throw error;
     }
 
-    throw new ProviderError(502, `${labelSafe(creds)} validation failed: ${redactSecrets(String((error as Error)?.message || error)).slice(0, 200)}`);
+    throw new ProviderError(
+      502,
+      `${labelSafe(creds)} validation failed: ${redactSecrets(String((error as Error)?.message || error)).slice(0, 200)}`,
+    );
   }
 }
 
@@ -278,6 +296,7 @@ async function* sseDataEvents(response: Response): AsyncGenerator<string> {
     }
 
     buffer += decoder.decode(value, { stream: true });
+
     let newlineIndex: number;
 
     while ((newlineIndex = buffer.indexOf('\n')) >= 0) {
@@ -411,7 +430,10 @@ async function* streamOpenAiCompatible(
     }
 
     if (parsed.error) {
-      throw new ProviderError(502, `${labelSafe(creds)} stream error: ${redactSecrets(String(parsed.error.message || parsed.error)).slice(0, 240)}`);
+      throw new ProviderError(
+        502,
+        `${labelSafe(creds)} stream error: ${redactSecrets(String(parsed.error.message || parsed.error)).slice(0, 240)}`,
+      );
     }
 
     const choice = parsed.choices?.[0];
@@ -474,7 +496,7 @@ async function* streamAnthropic(
   }
 
   let finishReason: 'stop' | 'length' = 'stop';
-  let usage: { promptTokens?: number; completionTokens?: number } = {};
+  const usage: { promptTokens?: number; completionTokens?: number } = {};
 
   for await (const payload of sseDataEvents(response)) {
     let parsed: any;
@@ -486,14 +508,21 @@ async function* streamAnthropic(
     }
 
     if (parsed.type === 'error') {
-      throw new ProviderError(502, `Anthropic stream error: ${redactSecrets(String(parsed.error?.message || '')).slice(0, 240)}`);
+      throw new ProviderError(
+        502,
+        `Anthropic stream error: ${redactSecrets(String(parsed.error?.message || '')).slice(0, 240)}`,
+      );
     }
 
     if (parsed.type === 'message_start') {
       usage.promptTokens = parseUsageNumber(parsed.message?.usage?.input_tokens);
     }
 
-    if (parsed.type === 'content_block_delta' && parsed.delta?.type === 'text_delta' && typeof parsed.delta.text === 'string') {
+    if (
+      parsed.type === 'content_block_delta' &&
+      parsed.delta?.type === 'text_delta' &&
+      typeof parsed.delta.text === 'string'
+    ) {
       yield { type: 'text', text: parsed.delta.text };
     }
 
@@ -524,46 +553,44 @@ async function* streamGoogle(
   const apiKey = requireKey(creds);
   const modelId = model.replace(/^models\//, '');
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
-  const contents = () => turns.map((turn) => ({ role: turn.role === 'assistant' ? 'model' : 'user', parts: [{ text: turn.content }] }));
+  const contents = () =>
+    turns.map((turn) => ({ role: turn.role === 'assistant' ? 'model' : 'user', parts: [{ text: turn.content }] }));
 
-  let response = await safeFetch(
-    creds,
-    url,
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: system ? { parts: [{ text: system }] } : undefined,
-        contents: contents(),
-        generationConfig: { maxOutputTokens: maxTokens },
-      }),
-      signal,
-    },
-  );
+  let response = await safeFetch(creds, url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: system ? { parts: [{ text: system }] } : undefined,
+      contents: contents(),
+      generationConfig: { maxOutputTokens: maxTokens },
+    }),
+    signal,
+  });
 
   if (!response.ok) {
     const detail = await response.text().catch(() => '');
 
-    // Some Gemini preview models reject systemInstruction / developer instructions.
-    // Retry once with the instructions folded into the first user turn.
+    /*
+     * Some Gemini preview models reject systemInstruction / developer instructions.
+     * Retry once with the instructions folded into the first user turn.
+     */
     if (response.status === 400 && /developer instruction|system_?instruction/i.test(detail) && system) {
       const fallbackTurns = turns.map((turn, index) =>
         index === 0 && turn.role === 'user' ? { ...turn, content: `${system}\n\n${turn.content}` } : turn,
       );
 
-      response = await safeFetch(
-        creds,
-        url,
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            contents: fallbackTurns.map((turn) => ({ role: turn.role === 'assistant' ? 'model' : 'user', parts: [{ text: turn.content }] })),
-            generationConfig: { maxOutputTokens: maxTokens },
-          }),
-          signal,
-        },
-      );
+      response = await safeFetch(creds, url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          contents: fallbackTurns.map((turn) => ({
+            role: turn.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: turn.content }],
+          })),
+          generationConfig: { maxOutputTokens: maxTokens },
+        }),
+        signal,
+      });
 
       if (!response.ok) {
         throw friendlyHttpError(creds, response.status, await response.text().catch(() => ''));
@@ -586,7 +613,10 @@ async function* streamGoogle(
     }
 
     if (parsed.error) {
-      throw new ProviderError(502, `Google Gemini error: ${redactSecrets(String(parsed.error.message || '')).slice(0, 240)}`);
+      throw new ProviderError(
+        502,
+        `Google Gemini error: ${redactSecrets(String(parsed.error.message || '')).slice(0, 240)}`,
+      );
     }
 
     const candidate = parsed.candidates?.[0];
@@ -624,7 +654,10 @@ export interface StreamChatOptions {
 }
 
 /** Streams a chat completion from any supported provider as normalized events. */
-export function streamProviderChat(creds: ProviderCredentials, options: StreamChatOptions): AsyncGenerator<ProviderStreamEvent> {
+export function streamProviderChat(
+  creds: ProviderCredentials,
+  options: StreamChatOptions,
+): AsyncGenerator<ProviderStreamEvent> {
   const maxTokens = options.maxTokens ?? 8192;
   const turns = normalizeTurns(options.turns);
 

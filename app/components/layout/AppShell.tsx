@@ -31,8 +31,8 @@ function FirebaseNotConfigured() {
         <h1 className="mt-6 text-xl font-semibold text-white">Firebase is not configured</h1>
         <p className="mt-2 text-sm text-white/60 leading-relaxed">
           Hera AI uses Firebase Authentication and Firestore. Copy <code className="kdb">.env.example</code> to{' '}
-          <code className="kdb">.env</code>, then set your Firebase web config and server service account variables and restart the
-          server.
+          <code className="kdb">.env</code>, then set your Firebase web config and server service account variables and
+          restart the server.
         </p>
         <pre className="mt-4 text-xs bg-[#151515] text-white/80 rounded-lg p-4 overflow-x-auto">{`VITE_FIREBASE_API_KEY=...
 VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
@@ -154,23 +154,23 @@ export function AppShell({
     }
 
     return (
-    <NavLink
-      key={item.to}
-      to={item.to}
-      end={item.to === '/'}
-      onClick={() => setSidebarOpen(false)}
-      className={({ isActive }) =>
-        classNames(
-          'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm no-underline transition-colors',
-          isActive || active === item.to
-            ? 'bg-[#101010] text-white font-medium'
-            : 'text-white/70 hover:text-white hover:bg-white/5',
-        )
-      }
-    >
-      <span className={`${item.icon} text-base text-white/70`} />
-      {item.label}
-    </NavLink>
+      <NavLink
+        key={item.to}
+        to={item.to}
+        end={item.to === '/'}
+        onClick={() => setSidebarOpen(false)}
+        className={({ isActive }) =>
+          classNames(
+            'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm no-underline transition-colors',
+            isActive || active === item.to
+              ? 'bg-[#101010] text-white font-medium'
+              : 'text-white/70 hover:text-white hover:bg-white/5',
+          )
+        }
+      >
+        <span className={`${item.icon} text-base text-white/70`} />
+        {item.label}
+      </NavLink>
     );
   };
 

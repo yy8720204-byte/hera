@@ -18,9 +18,12 @@ export default defineConfig((config) => {
           v3_fetcherPersist: true,
           v3_relativeSplatPath: true,
           v3_throwAbortReason: true,
-          // Makes `remix-serve` install undici's native fetch/Response globals instead of the
-          // legacy @remix-run/web-fetch polyfill (which lacks Response.json and has flaky
-          // keep-alive reuse that breaks back-to-back provider calls).
+
+          /*
+           * Makes `remix-serve` install undici's native fetch/Response globals instead of the
+           * legacy @remix-run/web-fetch polyfill (which lacks Response.json and has flaky
+           * keep-alive reuse that breaks back-to-back provider calls).
+           */
           v3_singleFetch: true,
         },
       }),

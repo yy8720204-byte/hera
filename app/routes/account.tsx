@@ -37,7 +37,10 @@ function AccountContent({ user }: { user: User }) {
       setProfile(me.profile);
       setProviders(providerResponse.providers);
       setDisplayName(me.profile.displayName || user.displayName || '');
-      const profileProvider = providerResponse.providers.find((provider) => provider.id === me.profile.defaultProviderId);
+
+      const profileProvider = providerResponse.providers.find(
+        (provider) => provider.id === me.profile.defaultProviderId,
+      );
       setProviderId(profileProvider?.id || '');
       setModel(me.profile.defaultModel || '');
     } catch (error) {
@@ -55,6 +58,7 @@ function AccountContent({ user }: { user: User }) {
 
   const handleProviderChange = (nextProviderId: string) => {
     setProviderId(nextProviderId);
+
     const nextProvider = providers.find((provider) => provider.id === nextProviderId);
     setModel(nextProvider?.models[0] || '');
   };
@@ -86,7 +90,9 @@ function AccountContent({ user }: { user: User }) {
     <SettingsShell user={user} active="/account">
       <div className="max-w-3xl mx-auto">
         <h1 className="text-2xl font-semibold">Account settings</h1>
-        <p className="mt-1 text-sm text-hera-elements-textSecondary">Manage your profile and the default AI model used for new projects.</p>
+        <p className="mt-1 text-sm text-hera-elements-textSecondary">
+          Manage your profile and the default AI model used for new projects.
+        </p>
 
         {loading ? (
           <div className="py-12 flex justify-center text-hera-elements-textSecondary">
@@ -95,7 +101,11 @@ function AccountContent({ user }: { user: User }) {
         ) : loadError ? (
           <div className="mt-6 rounded-xl border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-300">
             {loadError}{' '}
-            <button type="button" onClick={load} className="underline bg-transparent border-0 text-red-200 cursor-pointer">
+            <button
+              type="button"
+              onClick={load}
+              className="underline bg-transparent border-0 text-red-200 cursor-pointer"
+            >
               Retry
             </button>
           </div>
@@ -129,7 +139,9 @@ function AccountContent({ user }: { user: User }) {
               {profile && (
                 <div className="text-xs text-hera-elements-textTertiary space-y-1">
                   <div>Account created: {formatDateTime(profile.createdAt)}</div>
-                  <div>User ID: <span className="font-mono">{user.uid}</span></div>
+                  <div>
+                    User ID: <span className="font-mono">{user.uid}</span>
+                  </div>
                 </div>
               )}
             </section>
@@ -137,7 +149,10 @@ function AccountContent({ user }: { user: User }) {
             <section className="rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-5 space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold">Default AI model</h2>
-                <Link to="/providers" className="text-xs text-hera-elements-item-contentAccent no-underline hover:underline">
+                <Link
+                  to="/providers"
+                  className="text-xs text-hera-elements-item-contentAccent no-underline hover:underline"
+                >
                   Manage providers
                 </Link>
               </div>

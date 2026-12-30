@@ -61,10 +61,12 @@ export class VirtualContainer {
 
     for (const part of parts) {
       const next = `${current}/${part}`;
+
       if (!this.#dirs.has(next)) {
         this.#dirs.add(next);
         this.#emit({ type: 'add_dir', path: `${next}/` });
       }
+
       current = next;
     }
   }
@@ -104,6 +106,7 @@ export class VirtualContainer {
       for (const child of this.#dirs) {
         if (child.startsWith(prefix)) {
           const rest = child.slice(prefix.length);
+
           if (rest && !rest.includes('/')) {
             entries.add(rest);
           }
@@ -113,6 +116,7 @@ export class VirtualContainer {
       for (const filePath of this.#files.keys()) {
         if (filePath.startsWith(prefix)) {
           const rest = filePath.slice(prefix.length);
+
           if (rest && !rest.includes('/')) {
             entries.add(rest);
           }

@@ -48,6 +48,7 @@ export function decryptSecret(payload: string): string {
   const ciphertext = Buffer.from(parts[3], 'base64url');
   const decipher = createDecipheriv(ALGORITHM, key, iv);
   decipher.setAuthTag(tag);
+
   const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
 
   return plaintext.toString('utf8');

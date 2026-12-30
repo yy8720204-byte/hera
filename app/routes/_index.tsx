@@ -6,7 +6,7 @@ import { SiteFooter } from '~/components/layout/SiteFooter';
 import { Link, useNavigate } from '@remix-run/react';
 import { toast } from 'react-toastify';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { apiJson, useAuthUser } from '~/lib/auth';
+import { apiJson, useAuthUser, waitForAuthUser } from '~/lib/auth';
 import { ContinueWithGoogleButton } from '~/components/auth/GoogleButton';
 
 export const meta: MetaFunction = () => {
@@ -107,7 +107,7 @@ function projectNameFromPrompt(prompt: string): string {
 
 export default function Index() {
   const navigate = useNavigate();
-  const { user } = useAuthUser();
+  const { user, loading } = useAuthUser();
   const [prompt, setPrompt] = useState('');
 
   useEffect(() => {
@@ -122,6 +122,7 @@ export default function Index() {
       textareaRef.current?.focus();
     }
   }, []);
+
   const [submitting, setSubmitting] = useState(false);
   const [showGetStarted, setShowGetStarted] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -142,6 +143,7 @@ export default function Index() {
   useEffect(() => {
     try {
       const pending = sessionStorage.getItem(PENDING_PROMPT_KEY);
+
       if (pending) {
         sessionStorage.removeItem(PENDING_PROMPT_KEY);
         setPrompt(pending);
@@ -172,7 +174,9 @@ export default function Index() {
       return;
     }
 
-    if (!user) {
+    const resolvedUser = user || (loading ? await waitForAuthUser() : null);
+
+    if (!resolvedUser) {
       try {
         sessionStorage.setItem(PENDING_PROMPT_KEY, trimmed);
       } catch {
@@ -219,68 +223,85 @@ export default function Index() {
     <div className="min-h-screen w-full bg-[#050505] text-white relative overflow-x-hidden">
       {/* Header — Bolt-style wordmark, blue Get Started, hamburger */}
       {!user && (
-      <header className="relative z-20 flex items-center justify-between px-4 sm:px-6 h-16 max-w-[1400px] mx-auto">
-        <Link to="/" className="flex items-center gap-2 no-underline text-white">
-          <img src="/hera-mark.svg" alt="" className="w-8 h-9" />
-          <span className="text-xl font-semibold tracking-tight text-white">Hera</span>
-        </Link>
+        <header className="relative z-20 flex items-center justify-between px-4 sm:px-6 h-16 max-w-[1400px] mx-auto">
+          <Link to="/" className="flex items-center gap-2 no-underline text-white">
+            <img src="/hera-mark.svg" alt="" className="w-8 h-9" />
+            <span className="text-xl font-semibold tracking-tight text-white">Hera</span>
+          </Link>
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          {user ? (
-            <Link
-              to="/dashboard"
-              className="px-4 sm:px-5 py-2.5 rounded-lg bg-[#168BFF] hover:bg-[#0B63F6] text-white text-sm font-medium no-underline transition-colors"
-            >
-              Dashboard
-            </Link>
-          ) : (
-            <>
-              <Link to="/pricing" className="hidden sm:inline-block px-3 py-2 rounded-lg text-sm no-underline text-white/70 hover:text-white">
-                Pricing
-              </Link>
-              <Link to="/login" className="hidden sm:inline-block px-3 py-2 rounded-lg text-sm no-underline text-white/70 hover:text-white">
-                Sign in
-              </Link>
-              <button
-                type="button"
-                onClick={() => setShowGetStarted(true)}
-                className="px-4 sm:px-5 py-2.5 rounded-lg bg-[#168BFF] hover:bg-[#0B63F6] text-white text-sm font-medium border-0 cursor-pointer transition-colors"
+          <div className="flex items-center gap-2 sm:gap-3">
+            {user ? (
+              <Link
+                to="/dashboard"
+                className="px-4 sm:px-5 py-2.5 rounded-lg bg-[#168BFF] hover:bg-[#0B63F6] text-white text-sm font-medium no-underline transition-colors"
               >
-                Get Started
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            aria-label="Open menu"
-            onClick={() => setShowMenu(true)}
-            className="w-10 h-10 flex flex-col items-center justify-center gap-1.5 bg-transparent border-0 cursor-pointer rounded-lg hover:bg-white/5"
-          >
-            <span className="w-6 h-0.5 bg-white rounded" />
-            <span className="w-6 h-0.5 bg-white rounded" />
-            <span className="w-6 h-0.5 bg-white rounded" />
-          </button>
-        </div>
-      </header>
+                Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/pricing"
+                  className="hidden sm:inline-block px-3 py-2 rounded-lg text-sm no-underline text-white/70 hover:text-white"
+                >
+                  Pricing
+                </Link>
+                <Link
+                  to="/login"
+                  className="hidden sm:inline-block px-3 py-2 rounded-lg text-sm no-underline text-white/70 hover:text-white"
+                >
+                  Sign in
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setShowGetStarted(true)}
+                  className="px-4 sm:px-5 py-2.5 rounded-lg bg-[#168BFF] hover:bg-[#0B63F6] text-white text-sm font-medium border-0 cursor-pointer transition-colors"
+                >
+                  Get Started
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              aria-label="Open menu"
+              onClick={() => setShowMenu(true)}
+              className="w-10 h-10 flex flex-col items-center justify-center gap-1.5 bg-transparent border-0 cursor-pointer rounded-lg hover:bg-white/5"
+            >
+              <span className="w-6 h-0.5 bg-white rounded" />
+              <span className="w-6 h-0.5 bg-white rounded" />
+              <span className="w-6 h-0.5 bg-white rounded" />
+            </button>
+          </div>
+        </header>
       )}
 
       {/* Hero card — deep blue gradient + prompt box, matching bolt.new */}
       <main className="relative z-10 px-3 sm:px-5 pb-16">
         {user && (
           <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-end gap-4 sm:gap-6 px-2 pt-4 text-xs text-white/60">
-            <span title="Coming soon" className="cursor-not-allowed opacity-50">Community (Coming soon)</span>
-            <span title="Coming soon" className="cursor-not-allowed opacity-50">Enterprise (Coming soon)</span>
-            <Link to="/?template=website" className="hover:text-white no-underline">Templates</Link>
-            <Link to="/skills" className="hover:text-white no-underline">Resources</Link>
-            <span title="Coming soon" className="cursor-not-allowed opacity-50">Careers (Coming soon)</span>
-            <Link to="/pricing" className="hover:text-white no-underline">Pricing</Link>
+            <span title="Coming soon" className="cursor-not-allowed opacity-50">
+              Community (Coming soon)
+            </span>
+            <span title="Coming soon" className="cursor-not-allowed opacity-50">
+              Enterprise (Coming soon)
+            </span>
+            <Link to="/?template=website" className="hover:text-white no-underline">
+              Templates
+            </Link>
+            <Link to="/skills" className="hover:text-white no-underline">
+              Resources
+            </Link>
+            <span title="Coming soon" className="cursor-not-allowed opacity-50">
+              Careers (Coming soon)
+            </span>
+            <Link to="/pricing" className="hover:text-white no-underline">
+              Pricing
+            </Link>
           </div>
         )}
         <section
           className="max-w-[1400px] mx-auto rounded-2xl border border-[#1f1f1f] px-4 sm:px-8 pt-12 sm:pt-20 pb-14 overflow-hidden relative"
           style={{
-            background:
-              'radial-gradient(80% 75% at 50% 8%, #0b7bff 0%, #0052d4 34%, #00277a 62%, #060a18 100%)',
+            background: 'radial-gradient(80% 75% at 50% 8%, #0b7bff 0%, #0052d4 34%, #00277a 62%, #060a18 100%)',
           }}
         >
           <div className="max-w-3xl mx-auto text-center">
@@ -397,7 +418,9 @@ export default function Index() {
                   className="rounded-xl border border-[#292929] bg-[#151515] p-4 no-underline hover:border-[#168BFF]/60 transition-colors"
                 >
                   <div className="text-sm font-medium text-white truncate">{project.name}</div>
-                  <div className="mt-1 text-xs text-white/40">{project.fileCount} files · {formatDateTime(project.updatedAt)}</div>
+                  <div className="mt-1 text-xs text-white/40">
+                    {project.fileCount} files · {formatDateTime(project.updatedAt)}
+                  </div>
                 </Link>
               ))}
             </div>
@@ -406,17 +429,31 @@ export default function Index() {
 
         {/* Running ecosystem logos */}
         <div className="max-w-[1400px] mx-auto px-4 sm:px-8 pt-16">
-          <p className="text-center text-xs uppercase tracking-[0.18em] text-white/35">Works alongside the tools you use</p>
+          <p className="text-center text-xs uppercase tracking-[0.18em] text-white/35">
+            Works alongside the tools you use
+          </p>
           <div className="hera-marquee mt-6 py-3">
             <div className="hera-marquee-track items-center">
               {[0, 1].map((repeat) => (
                 <div key={repeat} className="flex items-center gap-12 sm:gap-16 pr-12 sm:pr-16 shrink-0">
                   <span className="flex items-center gap-2 text-lg sm:text-xl font-semibold text-white/35 tracking-tight">
                     <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
-                      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-                      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                      <path
+                        fill="#EA4335"
+                        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+                      />
+                      <path
+                        fill="#4285F4"
+                        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+                      />
                     </svg>
                     Google
                   </span>
@@ -450,8 +487,8 @@ export default function Index() {
             Empowering product builders with the most powerful AI models
           </h2>
           <p className="mt-4 max-w-2xl mx-auto text-sm sm:text-lg text-white/60 leading-relaxed">
-            Connect your own provider keys — OpenAI, Anthropic, Gemini, Groq, OpenRouter or local Ollama. You pay providers directly; Hera
-            never resells tokens or hides costs.
+            Connect your own provider keys — OpenAI, Anthropic, Gemini, Groq, OpenRouter or local Ollama. You pay
+            providers directly; Hera never resells tokens or hides costs.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
             {PROVIDERS.map((provider) => (
@@ -470,8 +507,8 @@ export default function Index() {
           <div className="rounded-2xl border border-[#292929] bg-[#121212] p-6 sm:p-8">
             <h2 className="text-2xl font-bold text-white">Your model, every time</h2>
             <p className="mt-2 text-sm text-white/60 leading-relaxed">
-              Choose the provider and model for each project, or set an account default. Hera encrypts your keys on the server and never
-              exposes them to the browser.
+              Choose the provider and model for each project, or set an account default. Hera encrypts your keys on the
+              server and never exposes them to the browser.
             </p>
             <div className="mt-6 rounded-xl border border-[#292929] bg-[#151515] p-5">
               <div className="font-semibold text-white">Hera Agent</div>
@@ -528,131 +565,138 @@ export default function Index() {
 
       {/* Get Started modal (Bolt-style) */}
       <AnimatePresence>
-      {showGetStarted && (
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-          onClick={() => setShowGetStarted(false)}
-        >
+        {showGetStarted && (
           <motion.div
-            initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97 }}
-            transition={{ duration: 0.18 }}
-            className="relative w-full max-w-md rounded-2xl border border-[#292929] bg-[#151515] p-8 shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+            onClick={() => setShowGetStarted(false)}
           >
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={() => setShowGetStarted(false)}
-              className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-transparent border-0 text-white/70 hover:text-white text-2xl cursor-pointer"
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.18 }}
+              className="relative w-full max-w-md rounded-2xl border border-[#292929] bg-[#151515] p-8 shadow-2xl"
+              onClick={(event) => event.stopPropagation()}
             >
-              ×
-            </button>
-            <img src="/hera-logo.svg" alt="Hera" className="mx-auto w-24 h-auto" />
-            <p className="mt-8 text-center text-base text-white/80 leading-relaxed">
-              Create a new account using email and password to start building with your own AI keys.
-            </p>
-            <div className="mt-7 space-y-3">
-              <ContinueWithGoogleButton label="Continue with Google" />
-              <Link
-                to="/signup"
-                className="w-full py-3 rounded-xl border border-[#383838] bg-[#151515] hover:border-white/40 text-white text-sm font-medium no-underline flex items-center justify-center gap-2"
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setShowGetStarted(false)}
+                className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-transparent border-0 text-white/70 hover:text-white text-2xl cursor-pointer"
               >
-                <span className="i-ph:envelope text-lg" /> Sign up with email and password
-              </Link>
-              <Link
-                to="/login"
-                className="w-full py-3 rounded-xl bg-[#168BFF] hover:bg-[#0B63F6] text-white text-sm font-medium no-underline flex items-center justify-center"
-              >
-                Sign in
-              </Link>
-            </div>
-            <p className="mt-6 text-center text-xs text-white/40">
-              You pay AI providers directly. Hera never resells tokens.
-            </p>
+                ×
+              </button>
+              <img src="/hera-logo.svg" alt="Hera" className="mx-auto w-24 h-auto" />
+              <p className="mt-8 text-center text-base text-white/80 leading-relaxed">
+                Create a new account using email and password to start building with your own AI keys.
+              </p>
+              <div className="mt-7 space-y-3">
+                <ContinueWithGoogleButton label="Continue with Google" />
+                <Link
+                  to="/signup"
+                  className="w-full py-3 rounded-xl border border-[#383838] bg-[#151515] hover:border-white/40 text-white text-sm font-medium no-underline flex items-center justify-center gap-2"
+                >
+                  <span className="i-ph:envelope text-lg" /> Sign up with email and password
+                </Link>
+                <Link
+                  to="/login"
+                  className="w-full py-3 rounded-xl bg-[#168BFF] hover:bg-[#0B63F6] text-white text-sm font-medium no-underline flex items-center justify-center"
+                >
+                  Sign in
+                </Link>
+              </div>
+              <p className="mt-6 text-center text-xs text-white/40">
+                You pay AI providers directly. Hera never resells tokens.
+              </p>
+            </motion.div>
           </motion.div>
-        </motion.div>
-      )}
+        )}
       </AnimatePresence>
 
       {/* Hamburger menu drawer */}
       <AnimatePresence>
-      {showMenu && (
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 bg-black/80"
-          onClick={() => setShowMenu(false)}
-        >
+        {showMenu && (
           <motion.div
-            initial={reduceMotion ? false : { x: 40, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: 40, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="absolute inset-y-0 right-0 w-full max-w-sm bg-[#101010] border-l border-[#292929] p-6 flex flex-col justify-between"
-            onClick={(event) => event.stopPropagation()}
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className="fixed inset-0 z-50 bg-black/80"
+            onClick={() => setShowMenu(false)}
           >
-            <div>
-              <div className="flex items-center justify-between mb-10">
-                <span className="flex items-center gap-2 text-lg font-semibold tracking-tight text-white"><img src="/hera-mark.svg" alt="" className="w-6 h-7" />Hera</span>
+            <motion.div
+              initial={reduceMotion ? false : { x: 40, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: 40, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="absolute inset-y-0 right-0 w-full max-w-sm bg-[#101010] border-l border-[#292929] p-6 flex flex-col justify-between"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div>
+                <div className="flex items-center justify-between mb-10">
+                  <span className="flex items-center gap-2 text-lg font-semibold tracking-tight text-white">
+                    <img src="/hera-mark.svg" alt="" className="w-6 h-7" />
+                    Hera
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Close menu"
+                    onClick={() => setShowMenu(false)}
+                    className="w-9 h-9 rounded-lg bg-transparent border-0 text-white text-2xl cursor-pointer"
+                  >
+                    ×
+                  </button>
+                </div>
+                {MENU_GROUPS.map((group) => (
+                  <div key={group.title} className="mb-8">
+                    <div className="text-xs uppercase tracking-widest text-white/40 mb-3">{group.title}</div>
+                    <div className="space-y-1">
+                      {group.links.map((link) => (
+                        <Link
+                          key={link.to}
+                          to={link.to}
+                          onClick={() => setShowMenu(false)}
+                          className="block py-2.5 text-lg text-white/90 hover:text-white no-underline"
+                        >
+                          {link.label}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="pt-5 border-t border-[#222] flex items-center justify-between gap-3">
                 <button
                   type="button"
-                  aria-label="Close menu"
-                  onClick={() => setShowMenu(false)}
-                  className="w-9 h-9 rounded-lg bg-transparent border-0 text-white text-2xl cursor-pointer"
+                  onClick={() => {
+                    setShowMenu(false);
+                    setShowGetStarted(true);
+                  }}
+                  className="px-5 py-2.5 rounded-lg bg-[#168BFF] hover:bg-[#0B63F6] text-white text-sm font-medium border-0 cursor-pointer"
                 >
-                  ×
+                  Get Started
                 </button>
+                <Link to="/login" onClick={() => setShowMenu(false)} className="text-sm text-white/70 no-underline">
+                  Sign in
+                </Link>
               </div>
-              {MENU_GROUPS.map((group) => (
-                <div key={group.title} className="mb-8">
-                  <div className="text-xs uppercase tracking-widest text-white/40 mb-3">{group.title}</div>
-                  <div className="space-y-1">
-                    {group.links.map((link) => (
-                      <Link
-                        key={link.to}
-                        to={link.to}
-                        onClick={() => setShowMenu(false)}
-                        className="block py-2.5 text-lg text-white/90 hover:text-white no-underline"
-                      >
-                        {link.label}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="pt-5 border-t border-[#222] flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowMenu(false);
-                  setShowGetStarted(true);
-                }}
-                className="px-5 py-2.5 rounded-lg bg-[#168BFF] hover:bg-[#0B63F6] text-white text-sm font-medium border-0 cursor-pointer"
-              >
-                Get Started
-              </button>
-              <Link to="/login" onClick={() => setShowMenu(false)} className="text-sm text-white/70 no-underline">
-                Sign in
-              </Link>
-            </div>
+            </motion.div>
           </motion.div>
-        </motion.div>
-      )}
+        )}
       </AnimatePresence>
     </div>
   );
 
   if (user) {
-    return <AppShell user={user} active="/" padded={false}>{page}</AppShell>;
+    return (
+      <AppShell user={user} active="/" padded={false}>
+        {page}
+      </AppShell>
+    );
   }
 
   return page;

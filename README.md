@@ -139,11 +139,24 @@ Ollama provider (`scripts/mock-ollama.mjs`):
 - `pnpm test:e2e` passes — 62/62 checks against both the production server and the dev server, covering: unauthenticated/401 handling, profile creation, `HERA_ADMIN_EMAILS` admin recognition, provider validation, AES-256-GCM key storage in Firestore, secret redaction, SSRF rejection for Ollama hosts, model refresh, defaults, per-user isolation, project/file/message CRUD, ZIP export contents, data-stream chat (success, upstream 401, mid-stream error), agent-feedback follow-up turns, prompt enhancer, usage logging (tokens/status), profile updates, admin list/promote/demote/self-demote guard, provider deletion clearing project overrides, cascade project deletion, and server-rendered smoke checks for all pages.
 - `/projects/:id` (workspace) also returns HTTP 200 during SSR smoke testing.
 
-Not yet verified in a real browser on this machine (no Chromium/WebContainer runtime available here):
+Verified on 2026-12-30 against the **real Firebase project** (`heraai-b44c6`) with an Admin SDK
+service account and real admin/regular user tokens (17/17 checks): admin role vs regular user RBAC,
+`/api/admin` 403 for non-admins, real aggregate overview stats, skills CRUD + per-user isolation,
+maintenance-mode enforcement on `/api/chat`, admin suspend/reactivate enforcement (403 while
+suspended), and admin activity logging.
+
+Implemented pages: landing, pricing (Normal 99 Tk / Premium 199 Tk / Ascend 299 Tk — payment coming
+soon), login/signup (email+password and Firebase Google sign-in), dashboard, workspace, providers,
+connectors, skills library, account, usage, admin dashboard. Features not implemented in the
+self-hosted core are labelled **Coming soon** (hosting deploy, external SaaS connectors, Figma
+import, voice input, file attachments) rather than shown as fake buttons.
+
+Not yet verified on this machine:
 WebContainer boot, live preview, terminal interaction, client-side streaming rendering and the
-automatic agent feedback loop, and calls to real provider accounts (OpenAI, Anthropic, Gemini,
-Groq, OpenRouter, hosted Ollama) — those were exercised through the mock provider only. Use
-`pnpm dev` with real Firebase and provider credentials to verify them.
+automatic agent feedback loop in a real browser, and chat completions with real provider API keys
+(all provider code was exercised through the mock Ollama provider). Mobile browsers use the built-in
+virtual filesystem fallback so chat, file editing, persistence and ZIP export still work; desktop
+Chrome/Edge is required for the WebContainer sandbox.
 
 ## Launch checklist
 

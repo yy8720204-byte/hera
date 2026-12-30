@@ -28,7 +28,9 @@ function ProvidersContent({ user }: { user: User }) {
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedModels, setSelectedModels] = useState<Record<string, string>>({});
-  const [connectionStatus, setConnectionStatus] = useState<Record<string, 'checking' | 'connected' | 'invalid' | 'failed'>>({});
+  const [connectionStatus, setConnectionStatus] = useState<
+    Record<string, 'checking' | 'connected' | 'invalid' | 'failed'>
+  >({});
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editKey, setEditKey] = useState('');
@@ -40,9 +42,11 @@ function ProvidersContent({ user }: { user: User }) {
     setLoadError(null);
 
     try {
-      const response = await apiJson<{ providers: PublicProvider[]; defaults: Defaults; encryptionConfigured: boolean }>(
-        '/api/providers',
-      );
+      const response = await apiJson<{
+        providers: PublicProvider[];
+        defaults: Defaults;
+        encryptionConfigured: boolean;
+      }>('/api/providers');
       setProviders(response.providers);
       setDefaults(response.defaults);
       setEncryptionConfigured(response.encryptionConfigured);
@@ -52,7 +56,9 @@ function ProvidersContent({ user }: { user: User }) {
         for (const provider of response.providers) {
           if (!next[provider.id]) {
             next[provider.id] =
-              response.defaults.providerId === provider.id && response.defaults.model && provider.models.includes(response.defaults.model)
+              response.defaults.providerId === provider.id &&
+              response.defaults.model &&
+              provider.models.includes(response.defaults.model)
                 ? response.defaults.model
                 : provider.models[0] || '';
           }
@@ -114,7 +120,10 @@ function ProvidersContent({ user }: { user: User }) {
     setBusyId(provider.id);
 
     try {
-      await apiJson('/api/providers', { method: 'POST', body: JSON.stringify({ intent: 'delete', providerId: provider.id }) });
+      await apiJson('/api/providers', {
+        method: 'POST',
+        body: JSON.stringify({ intent: 'delete', providerId: provider.id }),
+      });
       toast.success('Provider removed.');
       await load();
     } catch (error) {
@@ -152,7 +161,10 @@ function ProvidersContent({ user }: { user: User }) {
     setBusyId(provider.id);
 
     try {
-      await apiJson('/api/providers', { method: 'POST', body: JSON.stringify({ intent: 'setDefault', providerId: provider.id, model }) });
+      await apiJson('/api/providers', {
+        method: 'POST',
+        body: JSON.stringify({ intent: 'setDefault', providerId: provider.id, model }),
+      });
       setDefaults({ providerId: provider.id, model });
       toast.success(`Default model set to ${model}.`);
     } catch (error) {
@@ -222,27 +234,49 @@ function ProvidersContent({ user }: { user: User }) {
       <div className="max-w-4xl mx-auto">
         <h1 className="text-2xl font-semibold">AI providers</h1>
         <p className="mt-1 text-sm text-hera-elements-textSecondary">
-          Hera is bring-your-own-key. Connect one or more providers; keys are validated live, encrypted with AES-256-GCM on the server and
-          never returned to the browser. Usage is billed by your provider directly.
+          Hera is bring-your-own-key. Connect one or more providers; keys are validated live, encrypted with AES-256-GCM
+          on the server and never returned to the browser. Usage is billed by your provider directly.
         </p>
 
         {!encryptionConfigured && (
           <div className="mt-5 rounded-xl border border-yellow-500/40 bg-yellow-500/10 p-4 text-sm text-yellow-200">
-            <strong>Server configuration needed:</strong> set <code className="kdb">HERA_ENCRYPTION_KEY</code> (64 hex characters, or a
-            long random passphrase) in the server environment before adding provider keys.
+            <strong>Server configuration needed:</strong> set <code className="kdb">HERA_ENCRYPTION_KEY</code> (64 hex
+            characters, or a long random passphrase) in the server environment before adding provider keys.
           </div>
         )}
 
         {/* Integrations — Bolt-style applications list */}
         <div className="mt-8">
           <h2 className="text-base font-semibold">Integrations</h2>
-          <p className="mt-1 text-xs text-white/45">Connect the AI providers you already use. Each key is encrypted on your server.</p>
+          <p className="mt-1 text-xs text-white/45">
+            Connect the AI providers you already use. Each key is encrypted on your server.
+          </p>
           <div className="mt-4 overflow-hidden rounded-xl border border-[#292929] bg-[#151515] divide-y divide-[#26262a]">
             {[
-              { kind: 'openai' as const, icon: 'i-ph:sparkle', name: 'OpenAI', desc: 'Connect your OpenAI API key to use GPT models.' },
-              { kind: 'anthropic' as const, icon: 'i-ph:brain', name: 'Anthropic', desc: 'Connect Claude models with your Anthropic API key.' },
-              { kind: 'google' as const, icon: 'i-ph:google-logo', name: 'Google Gemini', desc: 'Connect Gemini models with your Google AI key.' },
-              { kind: 'ollama' as const, icon: 'i-ph:cpu', name: 'Ollama', desc: 'Run open models from your own Ollama server.' },
+              {
+                kind: 'openai' as const,
+                icon: 'i-ph:sparkle',
+                name: 'OpenAI',
+                desc: 'Connect your OpenAI API key to use GPT models.',
+              },
+              {
+                kind: 'anthropic' as const,
+                icon: 'i-ph:brain',
+                name: 'Anthropic',
+                desc: 'Connect Claude models with your Anthropic API key.',
+              },
+              {
+                kind: 'google' as const,
+                icon: 'i-ph:google-logo',
+                name: 'Google Gemini',
+                desc: 'Connect Gemini models with your Google AI key.',
+              },
+              {
+                kind: 'ollama' as const,
+                icon: 'i-ph:cpu',
+                name: 'Ollama',
+                desc: 'Run open models from your own Ollama server.',
+              },
             ].map((item) => (
               <div key={item.kind} className="flex flex-col sm:flex-row sm:items-center gap-3 p-4">
                 <div className="flex items-start gap-3 flex-1">
@@ -258,7 +292,9 @@ function ProvidersContent({ user }: { user: User }) {
                   type="button"
                   onClick={() => {
                     setProviderKind(item.kind);
-                    document.getElementById('connect-provider-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    document
+                      .getElementById('connect-provider-form')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }}
                   className="self-start sm:self-center px-4 py-1.5 rounded-lg border border-[#292929] bg-[#151515] hover:border-white/40 text-xs text-white cursor-pointer"
                 >
@@ -323,8 +359,8 @@ function ProvidersContent({ user }: { user: User }) {
                   className="mt-1.5 w-full px-3 py-2.5 rounded-lg bg-hera-elements-background-depth-1 border border-hera-elements-borderColor text-sm outline-none focus:border-hera-elements-borderColorActive font-mono"
                 />
                 <span className="mt-1.5 block text-[11px] text-hera-elements-textTertiary">
-                  The server connects to this address, so localhost means the server machine. For non-local hosts, an allowlist must be
-                  configured with <code className="kdb">HERA_OLLAMA_ALLOWED_HOSTS</code>.
+                  The server connects to this address, so localhost means the server machine. For non-local hosts, an
+                  allowlist must be configured with <code className="kdb">HERA_OLLAMA_ALLOWED_HOSTS</code>.
                 </span>
               </label>
             )}
@@ -337,7 +373,9 @@ function ProvidersContent({ user }: { user: User }) {
             >
               {saving ? 'Validating key with provider…' : 'Validate & save'}
             </button>
-            <span className="text-xs text-hera-elements-textTertiary">Hera lists models from the provider to confirm the key works.</span>
+            <span className="text-xs text-hera-elements-textTertiary">
+              Hera lists models from the provider to confirm the key works.
+            </span>
           </div>
         </form>
 
@@ -350,7 +388,11 @@ function ProvidersContent({ user }: { user: User }) {
           ) : loadError ? (
             <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-300">
               {loadError}{' '}
-              <button type="button" onClick={load} className="underline bg-transparent border-0 text-red-200 cursor-pointer">
+              <button
+                type="button"
+                onClick={load}
+                className="underline bg-transparent border-0 text-red-200 cursor-pointer"
+              >
                 Retry
               </button>
             </div>
@@ -366,7 +408,10 @@ function ProvidersContent({ user }: { user: User }) {
                 const isEditing = editingId === provider.id;
 
                 return (
-                  <div key={provider.id} className="rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-5">
+                  <div
+                    key={provider.id}
+                    className="rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-5"
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2">
@@ -511,11 +556,15 @@ function ProvidersContent({ user }: { user: User }) {
                             disabled={isBusy}
                             className="px-3 py-1.5 rounded-lg text-xs font-medium border border-hera-elements-borderColor bg-hera-elements-background-depth-3 text-hera-elements-textPrimary hover:border-hera-elements-borderColorActive cursor-pointer disabled:opacity-50"
                           >
-                            {isDefault && defaults.model === selectedModels[provider.id] ? 'Default model ✓' : 'Set as default'}
+                            {isDefault && defaults.model === selectedModels[provider.id]
+                              ? 'Default model ✓'
+                              : 'Set as default'}
                           </button>
                         </>
                       ) : (
-                        <span className="text-xs text-hera-elements-textTertiary">No models returned. Try refreshing.</span>
+                        <span className="text-xs text-hera-elements-textTertiary">
+                          No models returned. Try refreshing.
+                        </span>
                       )}
                     </div>
                   </div>

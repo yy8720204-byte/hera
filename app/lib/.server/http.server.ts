@@ -12,8 +12,10 @@ export class HttpError extends Error {
 }
 
 function jsonResponse(body: unknown, status: number): Response {
-  // Remix's Node adapter installs its own fetch/Response globals, which do not
-  // implement the static Response.json() helper. Build the response manually.
+  /*
+   * Remix's Node adapter installs its own fetch/Response globals, which do not
+   * implement the static Response.json() helper. Build the response manually.
+   */
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'content-type': 'application/json; charset=utf-8' },
@@ -30,6 +32,7 @@ export function jsonError(status: number, error: string): Response {
 
 export function logServerError(context: string, error: unknown) {
   const message = error instanceof Error ? error.stack || error.message : String(error);
+
   // Server-side only; never logged to the browser.
   console.error(`[Hera] ${context}: ${redactSecrets(message)}`);
 }

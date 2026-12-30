@@ -31,8 +31,6 @@ const EXAMPLE_PROMPTS = [
   { text: 'Build an expense tracker with charts and category filters' },
 ];
 
-const TEXTAREA_MIN_HEIGHT = 64;
-
 export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
   (
     {
@@ -42,7 +40,6 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
       chatStarted = false,
       isStreaming = false,
       enhancingPrompt = false,
-      promptEnhanced = false,
       messages,
       input = '',
       sendMessage,
@@ -75,8 +72,8 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
                 {projectName ? `What should we build in ${projectName}?` : 'What should we build?'}
               </h1>
               <p className="text-sm text-white/60 max-w-md leading-relaxed">
-                Describe your application. Hera plans, writes the files, runs your project in an isolated browser sandbox and shows a live
-                preview.
+                Describe your application. Hera plans, writes the files, runs your project in an isolated browser
+                sandbox and shows a live preview.
               </p>
               <div className="mt-7 flex flex-col gap-3 w-full max-w-lg">
                 {EXAMPLE_PROMPTS.map((examplePrompt, index) => (
@@ -154,15 +151,12 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
 
                     return;
                   }
+
                   sendMessage?.(event);
                 }}
                 className="w-10 h-10 rounded-xl bg-[#168BFF] hover:bg-[#0B63F6] disabled:opacity-40 text-white border-0 cursor-pointer flex items-center justify-center transition-colors"
               >
-                {isStreaming ? (
-                  <span className="i-ph:stop text-base" />
-                ) : (
-                  <span className="i-ph:arrow-right text-lg" />
-                )}
+                {isStreaming ? <span className="i-ph:stop text-base" /> : <span className="i-ph:arrow-right text-lg" />}
               </button>
             </div>
           </div>

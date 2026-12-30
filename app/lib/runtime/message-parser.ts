@@ -1,4 +1,4 @@
-import type { ActionType, BoltAction, BoltActionData, FileAction, ShellAction } from '~/types/actions';
+import type { ActionType, BoltAction, BoltActionData } from '~/types/actions';
 import type { BoltArtifactData } from '~/types/artifact';
 import { createScopedLogger } from '~/utils/logger';
 import { unreachable } from '~/utils/unreachable';
@@ -8,8 +8,10 @@ const ARTIFACT_TAG_CLOSE = '</heraArtifact>';
 const ARTIFACT_ACTION_TAG_OPEN = '<heraAction';
 const ARTIFACT_ACTION_TAG_CLOSE = '</heraAction>';
 
-// Legacy Bolt tags are still accepted so conversations created before the Hera rebrand keep working.
-// The names have the same length (bolt/hera = 4), so stream offsets stay identical.
+/*
+ * Legacy Bolt tags are still accepted so conversations created before the Hera rebrand keep working.
+ * The names have the same length (bolt/hera = 4), so stream offsets stay identical.
+ */
 const LEGACY_ARTIFACT_TAG_OPEN = '<boltArtifact';
 const LEGACY_ARTIFACT_TAG_CLOSE = '</boltArtifact>';
 const LEGACY_ARTIFACT_ACTION_TAG_OPEN = '<boltAction';

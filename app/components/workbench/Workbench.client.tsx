@@ -143,11 +143,15 @@ export const Workbench = memo(({ chatStarted, isStreaming }: WorkspaceProps) => 
       </div>
       {!sandboxAvailable && (
         <div className="px-3 py-2 text-xs border-b border-[#292929] bg-[#151515] text-amber-200/90 shrink-0">
-          Sandbox unavailable on this device — live preview and terminal are disabled. Code, chat, file saving and ZIP export still work.
+          Sandbox unavailable on this device — live preview and terminal are disabled. Code, chat, file saving and ZIP
+          export still work.
         </div>
       )}
       <div className="relative flex-1 min-h-0 overflow-hidden">
-        <View initial={{ x: selectedView === 'code' ? 0 : '-100%' }} animate={{ x: selectedView === 'code' ? 0 : '-100%' }}>
+        <View
+          initial={{ x: selectedView === 'code' ? 0 : '-100%' }}
+          animate={{ x: selectedView === 'code' ? 0 : '-100%' }}
+        >
           <EditorPanel
             editorDocument={currentDocument}
             isStreaming={isStreaming}
@@ -161,7 +165,10 @@ export const Workbench = memo(({ chatStarted, isStreaming }: WorkspaceProps) => 
             onFileReset={onFileReset}
           />
         </View>
-        <View initial={{ x: selectedView === 'preview' ? 0 : '100%' }} animate={{ x: selectedView === 'preview' ? 0 : '100%' }}>
+        <View
+          initial={{ x: selectedView === 'preview' ? 0 : '100%' }}
+          animate={{ x: selectedView === 'preview' ? 0 : '100%' }}
+        >
           <Preview />
         </View>
       </div>

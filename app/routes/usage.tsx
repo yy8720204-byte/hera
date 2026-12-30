@@ -58,8 +58,8 @@ function UsageContent({ user }: { user: User }) {
           <div>
             <h1 className="text-2xl font-semibold">Usage &amp; activity</h1>
             <p className="mt-1 text-sm text-hera-elements-textSecondary">
-              Every chat and prompt-enhancement request Hera sends to your providers, with token counts reported by the provider. Billing
-              happens directly with your provider.
+              Every chat and prompt-enhancement request Hera sends to your providers, with token counts reported by the
+              provider. Billing happens directly with your provider.
             </p>
           </div>
           <button
@@ -73,15 +73,18 @@ function UsageContent({ user }: { user: User }) {
 
         <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3">
           {cards.map((card) => (
-            <div key={card.label} className="rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-4">
+            <div
+              key={card.label}
+              className="rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-4"
+            >
               <div className="text-xs text-hera-elements-textTertiary">{card.label}</div>
               <div className="mt-1 text-xl font-semibold">{card.value}</div>
             </div>
           ))}
         </div>
         <p className="mt-2 text-[11px] text-hera-elements-textTertiary">
-          Totals cover the most recent {logs.length} log entries returned by the server (newest first). Token counts may be unavailable for
-          some providers or for failed requests.
+          Totals cover the most recent {logs.length} log entries returned by the server (newest first). Token counts may
+          be unavailable for some providers or for failed requests.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -106,7 +109,9 @@ function UsageContent({ user }: { user: User }) {
             <div className="i-svg-spinners:90-ring-with-bg text-2xl" />
           </div>
         ) : loadError ? (
-          <div className="mt-6 rounded-xl border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-300">{loadError}</div>
+          <div className="mt-6 rounded-xl border border-red-500/40 bg-red-500/10 p-5 text-sm text-red-300">
+            {loadError}
+          </div>
         ) : filtered.length === 0 ? (
           <div className="mt-6 rounded-2xl border border-dashed border-hera-elements-borderColor p-10 text-center text-sm text-hera-elements-textSecondary">
             No activity recorded yet. Send a prompt in a project to see requests here.
@@ -129,7 +134,9 @@ function UsageContent({ user }: { user: User }) {
               <tbody>
                 {filtered.map((log) => (
                   <tr key={log.id} className="border-b border-hera-elements-borderColor/60 last:border-b-0 align-top">
-                    <td className="px-4 py-3 text-xs text-hera-elements-textSecondary whitespace-nowrap">{formatDateTime(log.createdAt)}</td>
+                    <td className="px-4 py-3 text-xs text-hera-elements-textSecondary whitespace-nowrap">
+                      {formatDateTime(log.createdAt)}
+                    </td>
                     <td className="px-4 py-3 text-xs">{log.kind === 'chat' ? 'Chat' : 'Enhancer'}</td>
                     <td className="px-4 py-3">
                       <div className="text-xs">{providerLabel(log.provider)}</div>
@@ -137,7 +144,10 @@ function UsageContent({ user }: { user: User }) {
                     </td>
                     <td className="px-4 py-3 text-xs">
                       {log.projectId ? (
-                        <Link to={`/projects/${log.projectId}`} className="text-hera-elements-item-contentAccent no-underline hover:underline font-mono">
+                        <Link
+                          to={`/projects/${log.projectId}`}
+                          className="text-hera-elements-item-contentAccent no-underline hover:underline font-mono"
+                        >
                           {log.projectId}
                         </Link>
                       ) : (
@@ -159,7 +169,9 @@ function UsageContent({ user }: { user: User }) {
                       >
                         {log.status}
                       </span>
-                      {log.error && <div className="mt-1 text-[11px] text-red-300 max-w-[220px] break-words">{log.error}</div>}
+                      {log.error && (
+                        <div className="mt-1 text-[11px] text-red-300 max-w-[220px] break-words">{log.error}</div>
+                      )}
                     </td>
                   </tr>
                 ))}

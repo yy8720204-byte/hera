@@ -204,7 +204,8 @@ const ActionList = memo(({ actions }: ActionListProps) => {
         {actions.map((action, index) => {
           const { status, type } = action;
           const isLast = index === actions.length - 1;
-          const errorText = status === 'failed' ? (action as Extract<ActionState, { status: 'failed' }>).error : undefined;
+          const errorText =
+            status === 'failed' ? (action as Extract<ActionState, { status: 'failed' }>).error : undefined;
 
           return (
             <motion.li
@@ -239,7 +240,9 @@ const ActionList = memo(({ actions }: ActionListProps) => {
                   code={action.content}
                 />
               )}
-              {errorText && <div className="mt-1 ml-7 text-xs text-red-300 whitespace-pre-wrap break-words">{errorText}</div>}
+              {errorText && (
+                <div className="mt-1 ml-7 text-xs text-red-300 whitespace-pre-wrap break-words">{errorText}</div>
+              )}
             </motion.li>
           );
         })}

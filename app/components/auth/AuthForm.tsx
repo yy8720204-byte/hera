@@ -6,7 +6,7 @@ import {
   signInWithEmailAndPassword,
   updateProfile,
 } from 'firebase/auth';
-import { firebaseConfigured, getFirebaseAuth } from '~/lib/firebase';
+import { getFirebaseAuth } from '~/lib/firebase';
 import { apiJson, useAuthUser } from '~/lib/auth';
 import { ContinueWithGoogleButton } from './GoogleButton';
 import { SiteFooter } from '~/components/layout/SiteFooter';
@@ -81,9 +81,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
       // Provision the Firestore profile through the authenticated API. Non-fatal if it fails here.
       await apiJson('/api/me').catch(() => undefined);
 
-      // Do not navigate here: the auth state has not emitted the new user yet,
-      // so navigating immediately leaves the app without a valid ID token
-      // (causing "session expired" style 401s right after signup/login).
+      /*
+       * Do not navigate here: the auth state has not emitted the new user yet,
+       * so navigating immediately leaves the app without a valid ID token
+       * (causing "session expired" style 401s right after signup/login).
+       */
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {
@@ -115,8 +117,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <div className="max-w-md w-full rounded-2xl border border-hera-elements-borderColor bg-hera-elements-background-depth-2 p-8">
           <h1 className="text-xl font-semibold">Firebase is not configured</h1>
           <p className="mt-2 text-sm text-hera-elements-textSecondary">
-            Set the <code className="kdb">VITE_FIREBASE_*</code> variables (see <code className="kdb">.env.example</code>) and restart the
-            server to enable accounts.
+            Set the <code className="kdb">VITE_FIREBASE_*</code> variables (see{' '}
+            <code className="kdb">.env.example</code>) and restart the server to enable accounts.
           </p>
         </div>
       </div>
@@ -132,10 +134,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           <img src="/hera-mark.svg" alt="" className="w-7 h-8" />
           <span className="text-xl font-semibold tracking-tight text-white">Hera</span>
         </Link>
-        <Link
-          to={isSignup ? '/login' : '/signup'}
-          className="text-sm text-white/70 hover:text-white no-underline"
-        >
+        <Link to={isSignup ? '/login' : '/signup'} className="text-sm text-white/70 hover:text-white no-underline">
           {isSignup ? 'Sign in' : 'Get Started'}
         </Link>
       </header>
@@ -144,9 +143,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <div className="w-full max-w-md rounded-2xl border border-[#292929] bg-[#151515] p-7 sm:p-9 shadow-2xl">
           <img src="/hera-logo.svg" alt="Hera" className="mx-auto w-24 h-auto" />
           <p className="mt-7 text-center text-base text-white/80 leading-relaxed">
-            {isSignup
-              ? 'Create a new account with email and password'
-              : 'Sign in to your Hera account'}
+            {isSignup ? 'Create a new account with email and password' : 'Sign in to your Hera account'}
           </p>
 
           <div className="mt-7">
@@ -190,12 +187,17 @@ export function AuthForm({ mode }: { mode: Mode }) {
             />
 
             {error && (
-              <div className="text-xs rounded-lg border border-red-500/40 bg-red-500/10 text-red-300 px-3 py-2.5" role="alert">
+              <div
+                className="text-xs rounded-lg border border-red-500/40 bg-red-500/10 text-red-300 px-3 py-2.5"
+                role="alert"
+              >
                 {error}
               </div>
             )}
             {notice && (
-              <div className="text-xs rounded-lg border border-green-500/40 bg-green-500/10 text-green-300 px-3 py-2.5">{notice}</div>
+              <div className="text-xs rounded-lg border border-green-500/40 bg-green-500/10 text-green-300 px-3 py-2.5">
+                {notice}
+              </div>
             )}
 
             <button

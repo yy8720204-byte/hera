@@ -27,7 +27,7 @@ export function useAuthUser(): AuthState {
       return;
     }
 
-    let unsubscribe = () => {};
+    let unsubscribe: () => void = () => undefined;
 
     // Completes Google sign-in when the browser was redirected back on mobile.
     getRedirectResult(getFirebaseAuth()).catch(() => undefined);
@@ -49,7 +49,7 @@ export function useAuthUser(): AuthState {
 }
 
 /** Waits briefly for Firebase Auth to restore the persisted session on a fresh page load. */
-async function waitForAuthUser(timeoutMs = 6000): Promise<User | null> {
+export async function waitForAuthUser(timeoutMs = 6000): Promise<User | null> {
   const auth = getFirebaseAuth();
 
   if (auth.currentUser) {
@@ -62,6 +62,7 @@ async function waitForAuthUser(timeoutMs = 6000): Promise<User | null> {
       if (done) {
         return;
       }
+
       done = true;
       unsubscribe();
       clearTimeout(timer);
@@ -122,8 +123,10 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
     response = await send(true);
 
     if (response.status === 401 && typeof window !== 'undefined') {
-      // The session has actually expired or been revoked. Send the user to sign in
-      // instead of leaving them on a page that silently fails every request.
+      /*
+       * The session has actually expired or been revoked. Send the user to sign in
+       * instead of leaving them on a page that silently fails every request.
+       */
       window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
     }
   }

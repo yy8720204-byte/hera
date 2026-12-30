@@ -217,8 +217,10 @@ export const EditorPanel = memo(
                   className={classNames(
                     'flex items-center text-xs cursor-pointer gap-1.5 px-3 py-1.5 h-full whitespace-nowrap rounded-full border-0',
                     {
-                      'bg-hera-elements-terminals-buttonBackground text-hera-elements-textPrimary': bottomTab === 'terminal',
-                      'bg-transparent text-hera-elements-textSecondary hover:text-hera-elements-textPrimary': bottomTab !== 'terminal',
+                      'bg-hera-elements-terminals-buttonBackground text-hera-elements-textPrimary':
+                        bottomTab === 'terminal',
+                      'bg-transparent text-hera-elements-textSecondary hover:text-hera-elements-textPrimary':
+                        bottomTab !== 'terminal',
                     },
                   )}
                   onClick={() => selectBottomTab('terminal')}
@@ -231,8 +233,10 @@ export const EditorPanel = memo(
                   className={classNames(
                     'flex items-center text-xs cursor-pointer gap-1.5 px-3 py-1.5 h-full whitespace-nowrap rounded-full border-0',
                     {
-                      'bg-hera-elements-terminals-buttonBackground text-hera-elements-textPrimary': bottomTab === 'logs',
-                      'bg-transparent text-hera-elements-textSecondary hover:text-hera-elements-textPrimary': bottomTab !== 'logs',
+                      'bg-hera-elements-terminals-buttonBackground text-hera-elements-textPrimary':
+                        bottomTab === 'logs',
+                      'bg-transparent text-hera-elements-textSecondary hover:text-hera-elements-textPrimary':
+                        bottomTab !== 'logs',
                     },
                   )}
                   onClick={() => selectBottomTab('logs')}
@@ -255,10 +259,14 @@ export const EditorPanel = memo(
                       return (
                         <button
                           key={index}
-                          className={classNames('text-xs cursor-pointer px-2.5 py-1.5 whitespace-nowrap rounded-md border-0', {
-                            'bg-hera-elements-background-depth-3 text-hera-elements-textPrimary': isActive,
-                            'bg-transparent text-hera-elements-textSecondary hover:bg-hera-elements-terminals-buttonBackground': !isActive,
-                          })}
+                          className={classNames(
+                            'text-xs cursor-pointer px-2.5 py-1.5 whitespace-nowrap rounded-md border-0',
+                            {
+                              'bg-hera-elements-background-depth-3 text-hera-elements-textPrimary': isActive,
+                              'bg-transparent text-hera-elements-textSecondary hover:bg-hera-elements-terminals-buttonBackground':
+                                !isActive,
+                            },
+                          )}
                           onClick={() => setActiveTerminal(index)}
                         >
                           {terminalCount > 1 ? `Shell ${index + 1}` : 'Shell'}
@@ -268,7 +276,9 @@ export const EditorPanel = memo(
                     {terminalCount < MAX_TERMINALS && <IconButton icon="i-ph:plus" size="md" onClick={addTerminal} />}
                   </>
                 ) : (
-                  <span className="text-[11px] text-hera-elements-textTertiary ml-1">Commands, file operations and tool results</span>
+                  <span className="text-[11px] text-hera-elements-textTertiary ml-1">
+                    Commands, file operations and tool results
+                  </span>
                 )}
 
                 <div className="ml-auto flex items-center gap-1">
